@@ -19,7 +19,9 @@ public class DatabaseHealthCheck : IHealthCheck
                 ? HealthCheckResult.Healthy()
                 : HealthCheckResult.Unhealthy("Database unreachable");
         }
-        catch (Exception ex)
+        // If the caller gave up (the uptime probe timed out or hung up), the check was cancelled,
+        // not failed: let the cancellation through so the System log doesn't record a fake outage.
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
             return HealthCheckResult.Unhealthy("Database unreachable", ex);
         }

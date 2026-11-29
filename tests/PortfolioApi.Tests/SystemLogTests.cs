@@ -99,6 +99,29 @@ public class SystemLogTests : IClassFixture<TestApiFactory>
     }
 
     [Fact]
+    public async Task Each_origin_gets_its_own_row_so_a_local_test_never_touches_the_live_one()
+    {
+        await using var db = NewDb();
+        var live = Event("returned 503") with { Origin = "render" };
+        var local = Event("returned 503") with { Origin = "local" };
+
+        await SystemLogStore.SaveAsync(db, [live, local, local], default);
+
+        var rows = await db.SystemLog.OrderBy(e => e.Origin).ToListAsync();
+        Assert.Equal(["local", "render"], rows.Select(r => r.Origin));
+        Assert.Equal([2, 1], rows.Select(r => r.Count));
+    }
+
+    [Fact]
+    public void The_logger_stamps_its_origin_on_every_problem()
+    {
+        var queue = new SystemLogQueue();
+        new SystemLogProvider(queue, "local").CreateLogger("Src").LogWarning("Something odd");
+        Assert.True(queue.Reader.TryRead(out var captured));
+        Assert.Equal("local", captured.Origin);
+    }
+
+    [Fact]
     public async Task Clean_up_drops_old_resolved_problems_and_keeps_open_ones()
     {
         await using var db = NewDb();

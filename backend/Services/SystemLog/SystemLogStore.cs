@@ -46,6 +46,7 @@ public static partial class SystemLogStore
                 Message = CleanMessage(latest.Message),
                 ExceptionType = latest.ExceptionType is null ? null : Trim(latest.ExceptionType, 200),
                 StackTrace = CleanStackTrace(latest.StackTrace),
+                Origin = latest.Origin,
                 Count = group.Count(),
                 FirstSeen = group.Min(e => e.Time),
                 LastSeen = latest.Time,
@@ -69,10 +70,14 @@ public static partial class SystemLogStore
         await db.SaveChangesAsync(ct);
     }
 
-    /// <summary>Same level, source, message template and exception type = the same problem.</summary>
+    /// <summary>
+    /// Same level, source, message template and exception type = the same problem. Per origin,
+    /// so a problem on a local machine never adds to (or reopens) the live site's row.
+    /// </summary>
     public static string Fingerprint(LogEvent e)
     {
         var key = $"{e.Level}|{e.Source}|{e.Template}|{e.ExceptionType}";
+        if (e.Origin is not null) key += $"|{e.Origin}";
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key)));
     }
 

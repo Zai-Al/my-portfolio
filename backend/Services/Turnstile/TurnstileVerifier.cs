@@ -26,6 +26,27 @@ public class TurnstileVerifier : ITurnstileVerifier
         [property: JsonPropertyName("action")] string? Action,
         [property: JsonPropertyName("error-codes")] string[]? ErrorCodes);
 
+    public async Task<TurnstileSecretStatus> CheckSecretAsync(CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(_options.SecretKey)) return TurnstileSecretStatus.NotConfigured;
+        var form = new Dictionary<string, string> { ["secret"] = _options.SecretKey, ["response"] = "status-page-check" };
+        try
+        {
+            using var response = await _http.PostAsync(SiteVerifyUrl, new FormUrlEncodedContent(form), ct);
+            var result = await response.Content.ReadFromJsonAsync<SiteVerifyResponse>(ct);
+            if (result is null) return TurnstileSecretStatus.Unreachable;
+            // The dummy token always fails; only "invalid-input-secret" means our key is the problem.
+            return result.ErrorCodes?.Contains("invalid-input-secret") == true
+                ? TurnstileSecretStatus.Rejected
+                : TurnstileSecretStatus.Accepted;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            _logger.LogWarning(ex, "Couldn't reach Cloudflare Turnstile.");
+            return TurnstileSecretStatus.Unreachable;
+        }
+    }
+
     public async Task<bool> VerifyAsync(string token, string expectedAction, string? remoteIp, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(_options.SecretKey))

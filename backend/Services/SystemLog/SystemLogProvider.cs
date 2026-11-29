@@ -7,14 +7,14 @@ namespace PortfolioApi.Services.SystemLog;
 /// (Gemini failures, Turnstile, the AI index rebuild, unhandled exceptions from ASP.NET's
 /// error handler) goes to the System log, without changing the code that logs it.
 /// </summary>
-public sealed class SystemLogProvider(SystemLogQueue queue) : ILoggerProvider
+public sealed class SystemLogProvider(SystemLogQueue queue, string? origin = null) : ILoggerProvider
 {
-    public ILogger CreateLogger(string categoryName) => new SystemLogLogger(categoryName, queue);
+    public ILogger CreateLogger(string categoryName) => new SystemLogLogger(categoryName, queue, origin);
 
     public void Dispose() { }
 }
 
-internal sealed class SystemLogLogger(string category, SystemLogQueue queue) : ILogger
+internal sealed class SystemLogLogger(string category, SystemLogQueue queue, string? origin) : ILogger
 {
     // Never log the System log's own work (saving an entry could log again, in a loop), nor
     // the database driver's: when the database is down they'd only describe the same outage.
@@ -45,6 +45,7 @@ internal sealed class SystemLogLogger(string category, SystemLogQueue queue) : I
             message,
             exception?.GetType().FullName,
             exception?.ToString(),
-            DateTime.UtcNow));
+            DateTime.UtcNow,
+            origin));
     }
 }

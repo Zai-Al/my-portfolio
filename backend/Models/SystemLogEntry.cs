@@ -28,6 +28,9 @@ public class SystemLogEntry
     public int Count { get; set; } = 1;
     public DateTime FirstSeen { get; set; }
     public DateTime LastSeen { get; set; }
+    /// <summary>Which copy of the API logged it: "render" (live), "local" (a developer's machine).
+    /// Empty for problems logged before origins were recorded.</summary>
+    [MaxLength(32)] public string? Origin { get; set; }
     /// <summary>Marked as dealt with in the admin. Happening again reopens it.</summary>
     public bool Resolved { get; set; }
 }

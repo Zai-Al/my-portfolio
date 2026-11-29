@@ -620,6 +620,10 @@ namespace PortfolioApi.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("Origin")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.Property<bool>("Resolved")
                         .HasColumnType("boolean");
 

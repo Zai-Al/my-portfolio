@@ -102,6 +102,9 @@ public class FakeTurnstile : ITurnstileVerifier
 
     public Task<bool> VerifyAsync(string token, string expectedAction, string? remoteIp, CancellationToken ct = default) =>
         Task.FromResult(token == ValidToken && expectedAction == "reveal-email");
+
+    public Task<TurnstileSecretStatus> CheckSecretAsync(CancellationToken ct = default) =>
+        Task.FromResult(TurnstileSecretStatus.Accepted);
 }
 
 internal static class ServiceCollectionExtensions

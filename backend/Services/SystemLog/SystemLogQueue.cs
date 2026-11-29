@@ -13,7 +13,9 @@ public record LogEvent(
     string Message,
     string? ExceptionType,
     string? StackTrace,
-    DateTime Time);
+    DateTime Time,
+    /// <summary>Which copy of the API logged it ("render", "local"); see AppInfo.</summary>
+    string? Origin = null);
 
 /// <summary>
 /// Hands logged problems from the logger (any thread, inside requests) to the background

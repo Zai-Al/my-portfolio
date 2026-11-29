@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using PortfolioApi.Data;
 using PortfolioApi.Health;
+using PortfolioApi.Services.Diagnostics;
 using PortfolioApi.Services.Knowledge;
 using PortfolioApi.Services.Gemini;
 using PortfolioApi.Services.SystemLog;
@@ -128,6 +129,17 @@ builder.Services.AddRateLimiter(options =>
                 Window = TimeSpan.FromMinutes(10),
                 QueueLimit = 0,
             }));
+    // Admin Status checks: admin-only already; the Gemini ones use the shared free quota, so a
+    // stuck "run all" (or a stolen session) can't burn it. 30 checks = 6 full runs per 10 minutes.
+    options.AddPolicy("diagnostics", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
+                Window = TimeSpan.FromMinutes(10),
+                QueueLimit = 0,
+            }));
     // Admin "translate to Arabic": admin-only already; this just keeps a stuck button (or a
     // stolen session) from burning the Gemini free quota.
     options.AddPolicy("translate", context =>
@@ -168,10 +180,14 @@ builder.Services.AddHostedService<KnowledgeIndexWorker>();
 builder.Logging.AddFilter("Microsoft.AspNetCore.DataProtection", LogLevel.Error);
 
 // --- System log: every Warning or worse, from anywhere in the API, saved in the background
-// as one row per distinct problem and shown in the admin (Services/SystemLog). ---
+// as one row per distinct problem and shown in the admin (Services/SystemLog).
+// Each row is stamped with this copy's origin ("render" / "local"): a local API writes into the
+// same live database. ---
+var appInfo = AppInfo.From(builder.Environment, builder.Configuration);
+builder.Services.AddSingleton(appInfo);
 var systemLogQueue = new SystemLogQueue();
 builder.Services.AddSingleton(systemLogQueue);
-builder.Logging.AddProvider(new SystemLogProvider(systemLogQueue));
+builder.Logging.AddProvider(new SystemLogProvider(systemLogQueue, appInfo.Origin));
 builder.Services.AddHostedService<SystemLogWriter>();
 
 // --- HSTS: browsers only talk to the API over HTTPS (2 years). Added to HTTPS responses
@@ -186,8 +202,17 @@ builder.Services.AddHsts(options =>
 builder.Services.AddProblemDetails();
 
 // --- GET /health: is the API up and can it reach the database? (used by the keep-alive ping) ---
+builder.Services.AddScoped(services => new DatabaseHealthCheck(services.GetRequiredService<AppDbContext>(), connectionString));
 builder.Services.AddHealthChecks().Add(new HealthCheckRegistration("database",
-    services => new DatabaseHealthCheck(services.GetRequiredService<AppDbContext>(), connectionString), null, null));
+    services => services.GetRequiredService<DatabaseHealthCheck>(), null, null));
+
+// --- Admin Status page: one live check per service the site depends on (Services/Diagnostics).
+// A new service = a new IDiagnosticCheck here, and the page shows a new button. ---
+builder.Services.AddScoped<IDiagnosticCheck, DatabaseCheck>();
+builder.Services.AddScoped<IDiagnosticCheck, GeminiCheck>();
+builder.Services.AddScoped<IDiagnosticCheck, AiSearchCheck>();
+builder.Services.AddScoped<IDiagnosticCheck, TurnstileCheck>();
+builder.Services.AddScoped<IDiagnosticCheck, SystemLogCheck>();
 
 // Only fields marked [Required] are mandatory; other strings may be left empty.
 builder.Services.AddControllers(options =>

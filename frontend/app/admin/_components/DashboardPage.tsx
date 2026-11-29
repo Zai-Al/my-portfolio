@@ -8,6 +8,7 @@ import { formatDateTime } from "@/lib/format";
 import { commitUrl } from "@/lib/site";
 import type { AdminPageId } from "../_lib/adminPages";
 import { describeError } from "../_lib/describeError";
+import GitHubPanel from "./GitHubPanel";
 
 // This site's own build (Vercel exposes these to the browser at build time; a local build has none).
 const SITE_COMMIT = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA;
@@ -60,7 +61,7 @@ function StatTile({ label, value, onOpen }: { label: string; value: number; onOp
  * database, and one button per service the site depends on. A failed check is also written
  * to the System log, so it is on record even after this page is closed.
  */
-export default function StatusPage({
+export default function DashboardPage({
   token,
   onOpen,
   onChecked,
@@ -123,6 +124,8 @@ export default function StatusPage({
           {error}
         </p>
       )}
+
+      {!status && !error && <p className="font-mono text-sm text-gray-500">loading…</p>}
 
       {status && (
         <>
@@ -225,6 +228,8 @@ export default function StatusPage({
               })}
             </ul>
           </div>
+
+          <GitHubPanel token={token} />
         </>
       )}
     </section>

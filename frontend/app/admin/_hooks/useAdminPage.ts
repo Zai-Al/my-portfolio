@@ -10,7 +10,7 @@ export function useAdminPage(): [AdminPageId, (p: AdminPageId) => void] {
   // The dashboard only renders in the browser (after login), so the hash can be read directly.
   const [page, setPageState] = useState<AdminPageId>(() => {
     const fromHash = typeof window === "undefined" ? "" : window.location.hash.slice(1);
-    return isAdminPage(fromHash) ? fromHash : "profile";
+    return isAdminPage(fromHash) ? fromHash : ADMIN_PAGES[0].id;
   });
   const setPage = useCallback((p: AdminPageId) => {
     setPageState(p);

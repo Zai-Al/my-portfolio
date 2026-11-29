@@ -15,6 +15,16 @@ const colors = {
     purple: "#7c6cff",
     blue: "#3ea6ff",
   },
+  // Chart series, in this fixed order (series 1, 2, …; a colour follows its series, never its
+  // rank). Checked on the panel and void backgrounds: lightness band, colour-blind and normal
+  // separation, contrast. The aurora teal is too light for a series, so this is a deeper step.
+  chart: {
+    teal: "#1ab88e",
+    purple: "#7c6cff",
+    // A failed run (status, not a series): passes the same checks beside teal; always shown
+    // with a ✗ label too, never colour alone.
+    failed: "#ef4444",
+  },
 };
 
 /**

@@ -39,7 +39,7 @@ export const getFullSiteSettings = (token: string) =>
 export const saveSiteSettings = (token: string, settings: SiteSettings) =>
   adminUpdate("/api/site-settings", token, { ...settings, id: 1 });
 
-/** The admin Status page (GET /api/status): where the API runs, a few counts, the live checks. */
+/** The admin Dashboard (GET /api/status): where the API runs, a few counts, the live checks. */
 export type ApiStatus = {
   origin: string;
   commit: string | null;
@@ -68,6 +68,54 @@ export const getStatus = (token: string) =>
 /** Runs one check on the API now; a failure is also written to the System log. */
 export const runStatusCheck = (token: string, id: string) =>
   request<CheckResult>(`/api/status/checks/${encodeURIComponent(id)}`, { method: "POST", token });
+
+/** One GitHub Actions run, for the Dashboard's GitHub panel. */
+export type WorkflowRun = {
+  id: number;
+  workflow: string;
+  branch: string;
+  title: string;
+  trigger: string;
+  status: string; // "completed", "in_progress", "queued"…
+  conclusion: string | null; // "success", "failure", "cancelled"…
+  startedAt: string;
+  seconds: number | null;
+  url: string;
+};
+
+export type GitHubSummary = {
+  repository: string;
+  runs: WorkflowRun[];
+  ciRuns: WorkflowRun[];
+  branches: { developmentAheadBy: number; developmentBehindBy: number } | null;
+  release: { tag: string; name: string; publishedAt: string; url: string } | null;
+  pullRequests: {
+    number: number;
+    title: string;
+    author: string;
+    openedAt: string;
+    checks: "passing" | "failing" | "pending" | "none";
+    url: string;
+  }[];
+  fetchedAt: string;
+};
+
+/**
+ * The GitHub panel (GET /api/status/github); read only. Answers at once with the last result
+ * (see fetchedAt); `fresh` ("refresh") waits for a new one if the last is over a minute old.
+ */
+export const getGitHubSummary = (token: string, fresh = false) =>
+  request<{ configured: false } | { configured: true; summary: GitHubSummary }>(
+    `/api/status/github${fresh ? "?fresh=true" : ""}`,
+    { token, init: { cache: "no-store" } }
+  );
+
+/** For a failed run: which job failed and at which step. */
+export const getRunFailures = (token: string, runId: number) =>
+  request<{ job: string; step: string }[]>(`/api/status/github/runs/${runId}/failures`, {
+    token,
+    init: { cache: "no-store" },
+  });
 
 /** The AI guide's knowledge (GET /api/knowledge/status). */
 export type KnowledgeStatus = {

@@ -5,16 +5,17 @@ import {
   FaBriefcase,
   FaClipboardList,
   FaGraduationCap,
-  FaHeartbeat,
   FaInbox,
   FaLayerGroup,
   FaProjectDiagram,
   FaRobot,
+  FaTachometerAlt,
   FaUser,
 } from "react-icons/fa";
 
 // --- Side menu: one page per group of related content ---
 export type AdminPageId =
+  | "dashboard"
   | "profile"
   | "experience"
   | "education"
@@ -22,10 +23,16 @@ export type AdminPageId =
   | "projects"
   | "chatbot"
   | "inbox"
-  | "status"
   | "system-log";
 
+// The first page is where the admin opens.
 export const ADMIN_PAGES: { id: AdminPageId; label: string; hint: string; Icon: IconType }[] = [
+  {
+    id: "dashboard",
+    label: "Dashboard",
+    hint: "Is everything working right now? The running version, a few counts, live checks of each service, and CI on GitHub.",
+    Icon: FaTachometerAlt,
+  },
   {
     id: "profile",
     label: "Profile & CV",
@@ -62,12 +69,7 @@ export const ADMIN_PAGES: { id: AdminPageId; label: string; hint: string; Icon: 
     hint: "The chatbot's guide answers and its AI knowledge.",
     Icon: FaRobot,
   },
-  {
-    id: "status",
-    label: "Status",
-    hint: "Is everything working right now? The running version, a few counts and a live check of each service.",
-    Icon: FaHeartbeat,
-  },
+
   {
     id: "system-log",
     label: "System log",

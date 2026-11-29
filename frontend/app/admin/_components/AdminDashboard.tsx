@@ -29,7 +29,7 @@ import AdminNav from "./AdminNav";
 import AiKnowledgePanel from "./AiKnowledgePanel";
 import CrudSection from "./CrudSection";
 import Inbox from "./Inbox";
-import StatusPage from "./StatusPage";
+import DashboardPage from "./DashboardPage";
 import SystemLog from "./SystemLog";
 import ProfileForm from "./ProfileForm";
 import ServerWakeNotice from "./ServerWakeNotice";
@@ -201,8 +201,8 @@ export default function AdminDashboard({
                 </>
               )}
 
-              {page === "status" && (
-                <StatusPage token={token} onOpen={setPage} onChecked={data.refresh} />
+              {page === "dashboard" && (
+                <DashboardPage token={token} onOpen={setPage} onChecked={data.refresh} />
               )}
 
               {page === "inbox" && <Inbox {...crud} messages={data.messages} />}

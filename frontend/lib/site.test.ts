@@ -296,7 +296,7 @@ describe("sourceUrl (view source links, from Vercel's build-time repo details)",
   });
 });
 
-describe("commitUrl (Status page version links)", () => {
+describe("commitUrl (Dashboard version links)", () => {
   const vercel = {
     VERCEL_GIT_PROVIDER: "github",
     VERCEL_GIT_REPO_OWNER: "example",

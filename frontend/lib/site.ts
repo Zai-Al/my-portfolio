@@ -39,7 +39,7 @@ export function sourceUrl(
   return `${repo}/blob/${encodeURIComponent(ref)}/${file}`;
 }
 
-/** A commit of this site on GitHub (admin Status page), or null when the repo or commit is unknown. */
+/** A commit of this site on GitHub (admin Dashboard), or null when the repo or commit is unknown. */
 export function commitUrl(
   sha: string | null | undefined,
   env: Record<string, string | undefined> = process.env

@@ -9,6 +9,7 @@ import { localize } from "@/lib/i18n/localize";
 import { SITE_URL, siteDescription } from "@/lib/site";
 import { isRtl, localePath, routing } from "@/i18n/routing";
 import Monitoring from "@/components/layout/Monitoring";
+import Umami from "@/components/layout/Umami";
 import LanguageSwitch from "@/components/layout/LanguageSwitch";
 import "../globals.css";
 
@@ -61,6 +62,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           <LanguageSwitch />
         </NextIntlClientProvider>
         <Monitoring />
+        <Umami />
       </body>
     </html>
   );

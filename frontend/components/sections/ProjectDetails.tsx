@@ -12,6 +12,7 @@ import SafeImage from "@/components/ui/SafeImage";
 import { openAiGuide } from "@/lib/aiGuide";
 import type { Project } from "@/lib/types";
 import { isMediaUrl } from "@/lib/media";
+import { track } from "@/lib/analytics";
 
 /** A labelled block of free text (Challenge, My role, What I learned); nothing when empty. */
 function TextSection({ label, text }: { label: string; text: string | null }) {
@@ -202,6 +203,7 @@ export default function ProjectDetails({
       {project.showRepo && project.repoUrl && (
         <a
           href={project.repoUrl}
+          onClick={() => track("project-link", { slug: project.slug, kind: "repo" })}
           target="_blank"
           rel="noopener noreferrer"
           className="block w-full rounded border border-accent px-5 py-2 text-center font-mono text-sm text-accent transition-colors hover:bg-accent/10"
@@ -213,6 +215,7 @@ export default function ProjectDetails({
         (project.demoUrl ? (
           <a
             href={project.demoUrl}
+            onClick={() => track("project-link", { slug: project.slug, kind: "demo" })}
             target="_blank"
             rel="noopener noreferrer"
             className="block w-full rounded border border-accent px-5 py-2 text-center font-mono text-sm text-accent transition-colors hover:bg-accent/10"

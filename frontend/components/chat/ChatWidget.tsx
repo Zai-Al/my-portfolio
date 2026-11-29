@@ -18,6 +18,7 @@ import {
 import { AI_GUIDE_EVENT, type AiGuideRequest } from "@/lib/aiGuide";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { useSlowHint } from "@/lib/useSlowHint";
+import { track } from "@/lib/analytics";
 
 type Message = {
   id: number;
@@ -79,6 +80,7 @@ export default function ChatWidget({ ownerName, suggestions }: ChatWidgetProps) 
   // Questions handed over from elsewhere on the page (the home page terminal).
   const onRequest = useEffectEvent((e: Event) => {
     const question = (e as CustomEvent<AiGuideRequest>).detail?.question;
+    track("ai-guide-open", { from: "request" });
     setOpen(true);
     if (question) ask(question);
   });
@@ -94,6 +96,7 @@ export default function ChatWidget({ ownerName, suggestions }: ChatWidgetProps) 
   async function ask(raw: string) {
     const question = raw.trim().slice(0, MAX_QUESTION_LENGTH);
     if (!question || busy) return;
+    track("ai-question");
 
     const history: AskTurn[] = messages
       .filter((m) => !m.error && m.text)
@@ -168,7 +171,10 @@ export default function ChatWidget({ ownerName, suggestions }: ChatWidgetProps) 
       {!open && (
         <button
           type="button"
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            track("ai-guide-open", { from: "button" });
+            setOpen(true);
+          }}
           aria-label={title}
           title={title}
           className="fixed bottom-20 end-4 z-50 flex items-center gap-2 rounded-full border border-accent/60 bg-panel/90 px-4 py-3 font-mono text-sm text-accent shadow-[0_8px_30px_-6px_rgba(0,255,157,0.45)] backdrop-blur transition-colors hover:border-accent hover:bg-panel md:bottom-6 md:end-6"

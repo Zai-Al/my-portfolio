@@ -13,6 +13,7 @@ import type { SiteSettings } from "@/lib/types";
 import { ApiError } from "@/lib/api/http";
 import { revealEmail } from "@/lib/api/visitor";
 import { cardHover, cardTap, revealContainer, revealItem } from "@/lib/motionVariants";
+import { track } from "@/lib/analytics";
 
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const TURNSTILE_SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
@@ -89,6 +90,7 @@ export default function ContactSection({ settings }: { settings: SiteSettings })
             label={t("cv")}
             value={t("viewCv")}
             href={settings.cvUrl}
+            onClick={() => track("cv-download", { from: "contact" })}
           />
         )}
         <motion.button
@@ -123,17 +125,20 @@ function ContactChannel({
   label,
   value,
   href,
+  onClick,
 }: {
   Icon: IconType;
   label: string;
   value: string;
   href: string;
+  onClick?: () => void;
 }) {
   const reduceMotion = useReducedMotion();
 
   return (
     <motion.a
       href={href}
+      onClick={onClick}
       target="_blank"
       rel="noopener noreferrer"
       variants={revealItem}

@@ -11,6 +11,7 @@ import ProjectDetails from "@/components/sections/ProjectDetails";
 import { projectPath, projectSubtitle } from "@/lib/site";
 import type { Project } from "@/lib/types";
 import { cardHover, cardTap, revealContainer, revealItem } from "@/lib/motionVariants";
+import { track } from "@/lib/analytics";
 
 export default function ProjectsSection({
   projects,
@@ -21,6 +22,10 @@ export default function ProjectsSection({
   ownerName: string | null;
 }) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const openProject = (index: number) => {
+    track("project-open", { slug: projects[index].slug });
+    setActiveIndex(index);
+  };
   const reduceMotion = useReducedMotion();
   const t = useTranslations("projects");
   const locale = useLocale();
@@ -40,7 +45,7 @@ export default function ProjectsSection({
     document
       .getElementById("projects")
       ?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
-    setActiveIndex(index);
+    openProject(index);
   });
   useEffect(() => {
     // On arrival, wait a frame so the page has laid out before scrolling to Projects.
@@ -110,7 +115,7 @@ export default function ProjectsSection({
               </div>
             )}
             <motion.button
-              onClick={() => setActiveIndex(index)}
+              onClick={() => openProject(index)}
               whileTap={reduceMotion ? undefined : cardTap}
               className="mt-4 w-full rounded border border-accent px-5 py-2 text-center font-mono text-sm text-accent transition-colors hover:bg-accent/10"
             >

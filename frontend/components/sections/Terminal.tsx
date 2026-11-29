@@ -23,6 +23,7 @@ import {
   summarize,
   type ProjectLink,
 } from "@/lib/terminal";
+import { track } from "@/lib/analytics";
 
 // "life" is the Game of Life burst (TerminalLife); its text is unused.
 type Line = { type: "input" | "output" | "ai" | "hack" | "life"; text: string };
@@ -47,6 +48,7 @@ function progressBar(pct: number): string {
 
 function downloadResume(cvUrl: string | null, t: TerminalText): string {
   if (!cvUrl) return t("noCv");
+  track("cv-download", { from: "terminal" });
   const a = document.createElement("a");
   a.href = cvUrl;
   a.download = ""; // same-origin files download; cross-origin ones open in a new tab
@@ -303,6 +305,9 @@ export default function Terminal({ className = "w-full max-w-2xl", ...data }: Te
       !commands.includes(normalized) && started.length === 1 && normalized.includes(" ")
         ? started[0]
         : normalized;
+
+    // Only known commands are named (they're public); anything typed freely is just "other".
+    track("terminal-command", { command: commands.includes(resolved) ? resolved : "other" });
 
     // Celebrations: a Game of Life burst in aurora colours. `sudo hire-me` "approves" the
     // request, lets the burst play, then heads to the contact section.

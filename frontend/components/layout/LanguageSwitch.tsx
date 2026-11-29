@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { FaGlobe } from "react-icons/fa";
 import { localePath, routing } from "@/i18n/routing";
+import { track } from "@/lib/analytics";
 
 /** "/ar/playground" → "/playground"; "/ar" → "/". */
 function withoutLocale(pathname: string): string {
@@ -33,6 +34,7 @@ export default function LanguageSwitch() {
       title={t("switchLabel")}
       // The hash only exists in the browser, so add it at click time.
       onClick={(e) => {
+        track("language-switch", { to: other });
         e.currentTarget.href = href + window.location.hash;
       }}
       className="fixed end-4 top-4 z-40 flex items-center gap-2 rounded-full border border-border bg-panel/80 px-3 py-1.5 font-mono text-xs text-gray-300 backdrop-blur transition-colors hover:border-accent/60 hover:text-accent"

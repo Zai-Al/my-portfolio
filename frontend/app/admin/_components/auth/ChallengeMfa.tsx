@@ -42,9 +42,9 @@ export default function ChallengeMfa({
       <p className="mt-2 text-sm text-gray-400">
         Open your authenticator app and enter the 6-digit code.
       </p>
-      <CodeInput value={code} onChange={setCode} />
+      <CodeInput onChange={setCode} />
       {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
-      <AuthActions busy={busy} label="verify" onLogout={onLogout} />
+      <AuthActions busy={busy} ready={code.length === 6} label="verify" onLogout={onLogout} />
     </AuthCard>
   );
 }

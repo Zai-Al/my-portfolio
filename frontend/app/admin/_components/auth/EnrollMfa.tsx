@@ -99,9 +99,14 @@ export default function EnrollMfa({
           <p className="mt-2 break-all text-gray-200">{secret}</p>
         </details>
       )}
-      <CodeInput value={code} onChange={setCode} />
+      <CodeInput onChange={setCode} />
       {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
-      <AuthActions busy={busy} label="verify & finish" onLogout={onLogout} />
+      <AuthActions
+        busy={busy}
+        ready={code.length === 6}
+        label="verify & finish"
+        onLogout={onLogout}
+      />
     </AuthCard>
   );
 }

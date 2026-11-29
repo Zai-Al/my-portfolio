@@ -9,7 +9,7 @@ public enum CheckStatus { Ok, Warn, Fail }
 public record CheckOutcome(CheckStatus Status, string Detail);
 
 /// <summary>
-/// One button on the admin Status page: checks a service the site depends on, live, right now.
+/// One button on the admin Dashboard: checks a service the site depends on, live, right now.
 /// Checks only read or ping; they never change content. Adding a service = one class
 /// registered as IDiagnosticCheck in Program.cs, and the page shows a new button.
 /// </summary>

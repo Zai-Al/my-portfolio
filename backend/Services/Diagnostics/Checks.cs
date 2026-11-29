@@ -100,7 +100,7 @@ public sealed class SystemLogCheck(ILogger<SystemLogCheck> logger) : IDiagnostic
 
     public Task<CheckOutcome> RunAsync(CancellationToken ct)
     {
-        logger.LogWarning("Test warning from the Status page (safe to delete)");
+        logger.LogWarning("Test warning from the Dashboard (safe to delete)");
         return Task.FromResult(new CheckOutcome(CheckStatus.Ok,
             "Test warning sent: open the System log; it shows as a Warning from SystemLogCheck."));
     }

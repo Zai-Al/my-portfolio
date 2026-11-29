@@ -8,7 +8,7 @@ using System.Text.Json;
 namespace PortfolioApi.Tests;
 
 /// <summary>
-/// The admin Status page: version and counts, the list of live checks, running one, and a
+/// The admin Dashboard: version and counts, the list of live checks, running one, and a
 /// failed check landing in the System log. (Admin-only is covered in AuthorizationTests.)
 /// </summary>
 public class StatusTests : IClassFixture<TestApiFactory>
@@ -84,9 +84,9 @@ public class StatusTests : IClassFixture<TestApiFactory>
             var log = await Admin().GetFromJsonAsync<JsonElement>("/api/system-log");
             messages = log.EnumerateArray().Select(e => e.GetProperty("message").GetString()!).ToArray();
             if (messages.Any(m => m.StartsWith("Status check gemini failed")) &&
-                messages.Any(m => m.StartsWith("Test warning from the Status page"))) break;
+                messages.Any(m => m.StartsWith("Test warning from the Dashboard"))) break;
         }
         Assert.Contains(messages, m => m.StartsWith("Status check gemini failed"));
-        Assert.Contains(messages, m => m.StartsWith("Test warning from the Status page"));
+        Assert.Contains(messages, m => m.StartsWith("Test warning from the Dashboard"));
     }
 }

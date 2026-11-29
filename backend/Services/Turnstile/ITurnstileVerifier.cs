@@ -2,7 +2,7 @@
 
 namespace PortfolioApi.Services.Turnstile;
 
-/// <summary>What Cloudflare says about our secret key (admin Status page).</summary>
+/// <summary>What Cloudflare says about our secret key (admin Dashboard).</summary>
 public enum TurnstileSecretStatus { Accepted, Rejected, NotConfigured, Unreachable }
 
 /// <summary>Checks a Cloudflare Turnstile token: did a real browser pass the challenge?</summary>

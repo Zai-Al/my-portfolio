@@ -11,7 +11,7 @@ using PortfolioApi.Services.Diagnostics;
 namespace PortfolioApi.Controllers;
 
 /// <summary>
-/// The admin Status page: which version is running where, a few counts from our own database,
+/// The admin Dashboard: which version is running where, a few counts from our own database,
 /// and live checks of every service the site depends on. Admin only.
 /// </summary>
 [ApiController]

@@ -11,6 +11,7 @@ using PortfolioApi.Health;
 using PortfolioApi.Services.Diagnostics;
 using PortfolioApi.Services.Knowledge;
 using PortfolioApi.Services.Gemini;
+using PortfolioApi.Services.GitHub;
 using PortfolioApi.Services.SystemLog;
 using PortfolioApi.Services.Turnstile;
 
@@ -30,6 +31,9 @@ var connectionString = new NpgsqlConnectionStringBuilder(
 {
     MaxPoolSize = builder.Configuration.GetValue("Database:MaxPoolSize", builder.Environment.IsDevelopment() ? 2 : 5),
     ConnectionIdleLifetime = 60, // seconds; give idle connections back to the pooler sooner
+    // ...except one, kept open: opening a new connection to Supabase takes ~2 s, which the first
+    // request after a quiet minute paid every time. Costs one of the pooler's 15 slots per copy.
+    MinPoolSize = builder.Configuration.GetValue("Database:MinPoolSize", 1),
 }.ConnectionString;
 // UseVector: pgvector support (the AI guide's embeddings). The interceptor queues an AI
 // knowledge rebuild whenever a save changes content the chatbot answers from.
@@ -206,13 +210,18 @@ builder.Services.AddScoped(services => new DatabaseHealthCheck(services.GetRequi
 builder.Services.AddHealthChecks().Add(new HealthCheckRegistration("database",
     services => services.GetRequiredService<DatabaseHealthCheck>(), null, null));
 
-// --- Admin Status page: one live check per service the site depends on (Services/Diagnostics).
+// --- Admin Dashboard: one live check per service the site depends on (Services/Diagnostics).
 // A new service = a new IDiagnosticCheck here, and the page shows a new button. ---
 builder.Services.AddScoped<IDiagnosticCheck, DatabaseCheck>();
 builder.Services.AddScoped<IDiagnosticCheck, GeminiCheck>();
 builder.Services.AddScoped<IDiagnosticCheck, AiSearchCheck>();
 builder.Services.AddScoped<IDiagnosticCheck, TurnstileCheck>();
 builder.Services.AddScoped<IDiagnosticCheck, SystemLogCheck>();
+
+// --- Admin Dashboard, GitHub panel: CI runs, branches, release, open PRs (read only). ---
+builder.Services.AddMemoryCache();
+builder.Services.Configure<GitHubOptions>(builder.Configuration.GetSection(GitHubOptions.Section));
+builder.Services.AddHttpClient<GitHubStatus>(client => client.Timeout = TimeSpan.FromSeconds(15));
 
 // Only fields marked [Required] are mandatory; other strings may be left empty.
 builder.Services.AddControllers(options =>

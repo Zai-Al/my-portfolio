@@ -1,5 +1,6 @@
-﻿// Copyright (c) 2026 Zainab Alawi. All rights reserved.
+// Copyright (c) 2026 Zainab Alawi. All rights reserved.
 
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -19,11 +20,14 @@ var builder = WebApplication.CreateBuilder(args);
 // copy of this API (local + Render). Without a cap, Npgsql opens up to 100 and keeps idle
 // ones for 5 minutes, so a burst of page loads hits the limit and requests fail.
 // Capped here, extra requests wait briefly for a free connection instead of failing.
+// A local API (Development) gets 2: during a deploy the old and new Render containers need
+// 5 each, and a local API with 5 used up the last ones, so the new container failed its
+// health check until the local API stopped (26 Nov 2026). Database:MaxPoolSize overrides both.
 var connectionString = new NpgsqlConnectionStringBuilder(
     builder.Configuration.GetConnectionString("DefaultConnection")
         ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection is not configured."))
 {
-    MaxPoolSize = builder.Configuration.GetValue("Database:MaxPoolSize", 5),
+    MaxPoolSize = builder.Configuration.GetValue("Database:MaxPoolSize", builder.Environment.IsDevelopment() ? 2 : 5),
     ConnectionIdleLifetime = 60, // seconds; give idle connections back to the pooler sooner
 }.ConnectionString;
 // UseVector: pgvector support (the AI guide's embeddings). The interceptor queues an AI
@@ -182,7 +186,8 @@ builder.Services.AddHsts(options =>
 builder.Services.AddProblemDetails();
 
 // --- GET /health: is the API up and can it reach the database? (used by the keep-alive ping) ---
-builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
+builder.Services.AddHealthChecks().Add(new HealthCheckRegistration("database",
+    services => new DatabaseHealthCheck(services.GetRequiredService<AppDbContext>(), connectionString), null, null));
 
 // Only fields marked [Required] are mandatory; other strings may be left empty.
 builder.Services.AddControllers(options =>

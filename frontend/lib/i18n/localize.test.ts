@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Zainab Alawi. All rights reserved.
 
+import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import en from "@/messages/en.json";
 import ar from "@/messages/ar.json";
@@ -97,6 +98,33 @@ describe("UI strings (messages/*.json)", () => {
         .filter(([, text]) => /(^|[^'])'\{/.test(text))
         .map(([key]) => `${locale}: ${key}`)
     );
+    expect(broken).toEqual([]);
+  });
+
+  it("formats every string in both languages (ICU reads <x> as a tag: quote it, '<x>')", () => {
+    // What the site does at runtime: an error here is a broken line on the page
+    // (e.g. "cd <section>" in the terminal's help, 29 Nov 2026).
+    const broken: string[] = [];
+    for (const [locale, messages, strings] of [
+      ["en", en, enStrings],
+      ["ar", ar, arStrings],
+    ] as const) {
+      const t = createTranslator({
+        locale,
+        messages: messages as Messages,
+        onError: (e) => {
+          throw e;
+        },
+      });
+      for (const [key, text] of Object.entries(strings)) {
+        const values = Object.fromEntries([...text.matchAll(/\{(\w+)/g)].map((m) => [m[1], 1]));
+        try {
+          (t as (key: string, values: object) => string)(key, values);
+        } catch (e) {
+          broken.push(`${locale}: ${key} (${(e as Error).message.split("\n")[0]})`);
+        }
+      }
+    }
     expect(broken).toEqual([]);
   });
 });

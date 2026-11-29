@@ -29,6 +29,7 @@ import AdminNav from "./AdminNav";
 import AiKnowledgePanel from "./AiKnowledgePanel";
 import CrudSection from "./CrudSection";
 import Inbox from "./Inbox";
+import StatusPage from "./StatusPage";
 import SystemLog from "./SystemLog";
 import ProfileForm from "./ProfileForm";
 import ServerWakeNotice from "./ServerWakeNotice";
@@ -92,8 +93,8 @@ export default function AdminDashboard({
         <div className="mx-auto max-w-4xl">
           <header>
             <p className="font-mono text-xs text-accent">~/admin/{current.id}</p>
-            <h1 className="mt-1 font-display text-2xl font-bold md:text-3xl">{current.label}</h1>
-            <p className="mt-1 text-sm text-gray-400">{current.hint}</p>
+            <h1 className="mt-3 font-display text-2xl font-bold md:text-3xl">{current.label}</h1>
+            <p className="mt-3 text-sm text-gray-400">{current.hint}</p>
           </header>
 
           {writeError && (
@@ -198,6 +199,10 @@ export default function AdminDashboard({
                   />
                   <AiKnowledgePanel token={token} />
                 </>
+              )}
+
+              {page === "status" && (
+                <StatusPage token={token} onOpen={setPage} onChecked={data.refresh} />
               )}
 
               {page === "inbox" && <Inbox {...crud} messages={data.messages} />}

@@ -115,6 +115,20 @@ export default function SystemLog({
                     ×{e.count} · last {formatDateTime(e.lastSeen)}
                     {e.count > 1 && ` · first ${formatDateTime(e.firstSeen)}`}
                   </span>
+                  {e.origin && (
+                    <span
+                      title={
+                        e.origin === "render" ? "logged by the live API" : `logged by: ${e.origin}`
+                      }
+                      className={`rounded border px-1.5 py-0.5 ${
+                        e.origin === "render"
+                          ? "border-border text-gray-400"
+                          : "border-aurora-purple/50 text-aurora-purple"
+                      }`}
+                    >
+                      {e.origin === "render" ? "live" : e.origin}
+                    </span>
+                  )}
                   {e.resolved && <span className="text-accent">resolved</span>}
                 </p>
                 <p className="mt-1.5 whitespace-pre-wrap break-words">{e.message}</p>

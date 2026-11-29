@@ -5,6 +5,7 @@ import {
   FaBriefcase,
   FaClipboardList,
   FaGraduationCap,
+  FaHeartbeat,
   FaInbox,
   FaLayerGroup,
   FaProjectDiagram,
@@ -21,6 +22,7 @@ export type AdminPageId =
   | "projects"
   | "chatbot"
   | "inbox"
+  | "status"
   | "system-log";
 
 export const ADMIN_PAGES: { id: AdminPageId; label: string; hint: string; Icon: IconType }[] = [
@@ -59,6 +61,12 @@ export const ADMIN_PAGES: { id: AdminPageId; label: string; hint: string; Icon: 
     label: "AI Chatbot",
     hint: "The chatbot's guide answers and its AI knowledge.",
     Icon: FaRobot,
+  },
+  {
+    id: "status",
+    label: "Status",
+    hint: "Is everything working right now? The running version, a few counts and a live check of each service.",
+    Icon: FaHeartbeat,
   },
   {
     id: "system-log",

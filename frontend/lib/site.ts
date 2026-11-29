@@ -32,12 +32,28 @@ export function sourceUrl(
   path: string,
   env: Record<string, string | undefined> = process.env
 ): string | null {
+  const repo = repoUrl(env);
+  if (!repo) return null;
+  const ref = env.VERCEL_GIT_COMMIT_REF || "main";
+  const file = path.split("/").filter(Boolean).map(encodeURIComponent).join("/");
+  return `${repo}/blob/${encodeURIComponent(ref)}/${file}`;
+}
+
+/** A commit of this site on GitHub (admin Status page), or null when the repo or commit is unknown. */
+export function commitUrl(
+  sha: string | null | undefined,
+  env: Record<string, string | undefined> = process.env
+): string | null {
+  const repo = repoUrl(env);
+  return repo && sha && /^[0-9a-f]{7,40}$/i.test(sha) ? `${repo}/commit/${sha}` : null;
+}
+
+/** "https://github.com/<owner>/<repo>" from Vercel's build-time details, or null. */
+function repoUrl(env: Record<string, string | undefined>): string | null {
   const { VERCEL_GIT_PROVIDER, VERCEL_GIT_REPO_OWNER, VERCEL_GIT_REPO_SLUG } = env;
   if (VERCEL_GIT_PROVIDER !== "github" || !VERCEL_GIT_REPO_OWNER || !VERCEL_GIT_REPO_SLUG)
     return null;
-  const ref = env.VERCEL_GIT_COMMIT_REF || "main";
-  const file = path.split("/").filter(Boolean).map(encodeURIComponent).join("/");
-  return `https://github.com/${VERCEL_GIT_REPO_OWNER}/${VERCEL_GIT_REPO_SLUG}/blob/${encodeURIComponent(ref)}/${file}`;
+  return `https://github.com/${VERCEL_GIT_REPO_OWNER}/${VERCEL_GIT_REPO_SLUG}`;
 }
 
 /** "Team project · Some University · 2025" (the year only when the context lacks it). */

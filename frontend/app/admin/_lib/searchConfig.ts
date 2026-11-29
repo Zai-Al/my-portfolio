@@ -23,6 +23,8 @@ export const SYSTEM_LOG_SEARCH: SearchConfig<SystemLogEntry> = {
   fields: [
     { key: "message", label: "message", text: (e) => e.message },
     { key: "source", label: "source", text: (e) => e.source },
+    // "live" or "local" (the label each row shows); a local API writes into the same log.
+    { key: "origin", label: "origin", text: (e) => (e.origin === "render" ? "live" : e.origin) },
   ],
   chips: [
     {

@@ -39,6 +39,36 @@ export const getFullSiteSettings = (token: string) =>
 export const saveSiteSettings = (token: string, settings: SiteSettings) =>
   adminUpdate("/api/site-settings", token, { ...settings, id: 1 });
 
+/** The admin Status page (GET /api/status): where the API runs, a few counts, the live checks. */
+export type ApiStatus = {
+  origin: string;
+  commit: string | null;
+  startedAt: string;
+  counts: {
+    openProblems: number;
+    openGeminiProblems: number;
+    messagesLast7Days: number;
+    unreadMessages: number;
+  };
+  checks: { id: string; name: string; description: string }[];
+};
+
+/** One live check's result (POST /api/status/checks/{id}). */
+export type CheckResult = {
+  id: string;
+  status: "ok" | "warn" | "fail";
+  detail: string;
+  ms: number;
+  checkedAt: string;
+};
+
+export const getStatus = (token: string) =>
+  request<ApiStatus>("/api/status", { token, init: { cache: "no-store" } });
+
+/** Runs one check on the API now; a failure is also written to the System log. */
+export const runStatusCheck = (token: string, id: string) =>
+  request<CheckResult>(`/api/status/checks/${encodeURIComponent(id)}`, { method: "POST", token });
+
 /** The AI guide's knowledge (GET /api/knowledge/status). */
 export type KnowledgeStatus = {
   state: "idle" | "queued" | "running";

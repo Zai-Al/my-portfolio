@@ -206,5 +206,7 @@ export type SystemLogEntry = {
   count: number;
   firstSeen: string;
   lastSeen: string;
+  /** Which copy of the API logged it: "render" (live) or "local"; null for older rows. */
+  origin: string | null;
   resolved: boolean;
 };

@@ -15,6 +15,7 @@ import {
   siteDescription,
   skillsText,
   sourceUrl,
+  commitUrl,
   starterQuestions,
   whoamiText,
   yearOf,
@@ -292,5 +293,23 @@ describe("sourceUrl (view source links, from Vercel's build-time repo details)",
     expect(sourceUrl("/frontend/app/[locale]/page.tsx", env)).toBe(
       "https://github.com/example/site/blob/main/frontend/app/%5Blocale%5D/page.tsx"
     );
+  });
+});
+
+describe("commitUrl (Status page version links)", () => {
+  const vercel = {
+    VERCEL_GIT_PROVIDER: "github",
+    VERCEL_GIT_REPO_OWNER: "example",
+    VERCEL_GIT_REPO_SLUG: "site",
+  };
+
+  it("links to the commit", () => {
+    expect(commitUrl("c5b3a5e", vercel)).toBe("https://github.com/example/site/commit/c5b3a5e");
+  });
+
+  it("is null without a commit, without repo details, or for anything that isn't a commit hash", () => {
+    expect(commitUrl(null, vercel)).toBeNull();
+    expect(commitUrl("c5b3a5e", {})).toBeNull();
+    expect(commitUrl("../../evil", vercel)).toBeNull();
   });
 });

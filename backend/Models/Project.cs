@@ -19,12 +19,15 @@ public class Project : IOrderedEntity
     public string? RepoUrl { get; set; }
     public string? DemoUrl { get; set; }
     public string? DemoNotes { get; set; } // e.g. demo login instructions
+    public string? WebsiteUrl { get; set; } // the live site, when the project is a real website
     public string? Year { get; set; }
     public bool Featured { get; set; }
     /// <summary>Show the "view repo" button (when RepoUrl is set). Off = the URL stays in the admin only.</summary>
     public bool ShowRepo { get; set; }
     /// <summary>Show the "view demo" button (a link when DemoUrl is set, else the "coming soon" note). Off = the URL stays in the admin only.</summary>
     public bool ShowDemo { get; set; }
+    /// <summary>Show the "visit website" button (when WebsiteUrl is set). Off = the URL stays in the admin only.</summary>
+    public bool ShowWebsite { get; set; }
     /// <summary>Case study: the problem the project solved (optional).</summary>
     public string? Challenge { get; set; }
     /// <summary>Case study: what I took away from it (optional).</summary>
@@ -48,11 +51,15 @@ public class Project : IOrderedEntity
     /// <summary>The demo link visitors and the AI guide may see: null unless "show demo" is ticked.</summary>
     public string? PublicDemoUrl() => ShowDemo ? DemoUrl : null;
 
+    /// <summary>The website link visitors and the AI guide may see: null unless "show website" is ticked.</summary>
+    public string? PublicWebsiteUrl() => ShowWebsite ? WebsiteUrl : null;
+
     /// <summary>Blanks the links whose "show" box is off. Only call on an untracked copy.</summary>
     public Project WithHiddenLinksRemoved()
     {
         RepoUrl = PublicRepoUrl();
         DemoUrl = PublicDemoUrl();
+        WebsiteUrl = PublicWebsiteUrl();
         return this;
     }
 }

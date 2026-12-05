@@ -14,6 +14,10 @@ import type { Project } from "@/lib/types";
 import { isMediaUrl } from "@/lib/media";
 import { track } from "@/lib/analytics";
 
+/** The outlined full-width link buttons (website, demo, repo); each adds its own colour. */
+const LINK_BUTTON =
+  "block w-full rounded border px-5 py-2 text-center font-mono text-sm transition-colors";
+
 /** A labelled block of free text (Challenge, My role, What I learned); nothing when empty. */
 function TextSection({ label, text }: { label: string; text: string | null }) {
   if (!text?.trim()) return null;
@@ -27,7 +31,7 @@ function TextSection({ label, text }: { label: string; text: string | null }) {
 
 /**
  * Everything about one project: screenshots (with ←/→ keys and a zoomed view), description,
- * role, highlights, tech, the Repo / Demo buttons and "ask the AI guide". Shared by the
+ * role, highlights, tech, the Website / Demo / Repo buttons and "ask the AI guide". Shared by the
  * popup on the home page and the project's own page, so the two always match.
  * Give it `key={project.slug}` so switching projects starts at the first screenshot.
  */
@@ -200,15 +204,15 @@ export default function ProjectDetails({
 
       {/* The buttons follow the admin's checkboxes. The public API already leaves out a link
           whose box is off (team or client repos), so the checks here are a second guard. */}
-      {project.showRepo && project.repoUrl && (
+      {project.showWebsite && project.websiteUrl && (
         <a
-          href={project.repoUrl}
-          onClick={() => track("project-link", { slug: project.slug, kind: "repo" })}
+          href={project.websiteUrl}
+          onClick={() => track("project-link", { slug: project.slug, kind: "website" })}
           target="_blank"
           rel="noopener noreferrer"
-          className="block w-full rounded border border-accent px-5 py-2 text-center font-mono text-sm text-accent transition-colors hover:bg-accent/10"
+          className={`${LINK_BUTTON} border-aurora-blue text-aurora-blue hover:bg-aurora-blue/10`}
         >
-          {t("viewRepo")}
+          {t("visitWebsite")}
         </a>
       )}
       {project.showDemo &&
@@ -218,18 +222,29 @@ export default function ProjectDetails({
             onClick={() => track("project-link", { slug: project.slug, kind: "demo" })}
             target="_blank"
             rel="noopener noreferrer"
-            className="block w-full rounded border border-accent px-5 py-2 text-center font-mono text-sm text-accent transition-colors hover:bg-accent/10"
+            className={`${LINK_BUTTON} border-accent text-accent hover:bg-accent/10`}
           >
             {t("viewDemo")}
           </a>
         ) : (
           <button
             onClick={() => setDemoNoticeOpen(true)}
-            className="block w-full rounded border border-accent px-5 py-2 text-center font-mono text-sm text-accent transition-colors hover:bg-accent/10"
+            className={`${LINK_BUTTON} border-accent text-accent hover:bg-accent/10`}
           >
             {t("viewDemo")}
           </button>
         ))}
+      {project.showRepo && project.repoUrl && (
+        <a
+          href={project.repoUrl}
+          onClick={() => track("project-link", { slug: project.slug, kind: "repo" })}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${LINK_BUTTON} border-accent text-accent hover:bg-accent/10`}
+        >
+          {t("viewRepo")}
+        </a>
+      )}
 
       {/* Hands a question about this project to the AI guide (one chat for the whole site). */}
       <button

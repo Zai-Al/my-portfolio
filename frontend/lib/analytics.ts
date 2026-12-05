@@ -16,7 +16,7 @@ export type AnalyticsEvents = {
   /** A project's popup opened. (Its own page is a normal page view.) */
   "project-open": { slug: string };
   /** A project's repo or demo link was clicked. */
-  "project-link": { slug: string; kind: "repo" | "demo" };
+  "project-link": { slug: string; kind: "repo" | "demo" | "website" };
   /** The CV was opened or downloaded. */
   "cv-download": { from: "terminal" | "contact" };
   /** The language button switched the site. */

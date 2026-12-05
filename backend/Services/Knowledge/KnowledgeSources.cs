@@ -112,6 +112,7 @@ public static class KnowledgeSources
                 // Only links the admin chose to show; a hidden repo is mentioned, never linked.
                 Field("Source code", p.PublicRepoUrl() ?? (string.IsNullOrWhiteSpace(p.RepoUrl) ? null : "private (not shared publicly)")),
                 Field("Live demo", p.PublicDemoUrl()),
+                Field("Website", p.PublicWebsiteUrl()),
                 Field("Demo notes", p.DemoNotes),
                 p.Screenshots.Count > 0 ? $"Screenshots: {p.Screenshots.Count}, shown in the project's details popup." : null)));
 

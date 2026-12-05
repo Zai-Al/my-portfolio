@@ -98,6 +98,7 @@ public class DatabaseRulesTests(PostgresFixture postgres)
         var project = await db.Projects.SingleAsync();
         Assert.False(project.ShowRepo);
         Assert.False(project.ShowDemo);
+        Assert.False(project.ShowWebsite);
         Assert.Null(project.Challenge);
     }
 }

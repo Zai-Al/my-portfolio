@@ -395,6 +395,9 @@ namespace PortfolioApi.Migrations
                     b.Property<bool>("ShowRepo")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("ShowWebsite")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasColumnType("text");
@@ -418,6 +421,9 @@ namespace PortfolioApi.Migrations
                         .HasColumnType("text");
 
                     b.Property<string>("TitleAr")
+                        .HasColumnType("text");
+
+                    b.Property<string>("WebsiteUrl")
                         .HasColumnType("text");
 
                     b.Property<string>("Year")

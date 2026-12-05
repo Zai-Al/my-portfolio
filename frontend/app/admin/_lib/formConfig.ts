@@ -186,6 +186,8 @@ export const PROJECT_FIELDS: FieldConfig<Project>[] = [
     folder: projectFolder,
   },
   { key: "icon", ...ICON_FIELD },
+  { key: "websiteUrl", label: "Website URL", type: "text" },
+  { key: "showWebsite", label: "Show the “visit website” button", type: "bool" },
   { key: "repoUrl", label: "Repo URL", type: "text" },
   { key: "showRepo", label: "Show the “view repo” button", type: "bool" },
   { key: "demoUrl", label: "Demo URL", type: "text" },

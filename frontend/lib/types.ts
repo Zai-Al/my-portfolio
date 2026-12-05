@@ -91,12 +91,15 @@ export type Project = {
   repoUrl: string | null;
   demoUrl: string | null;
   demoNotes: string | null;
+  websiteUrl: string | null;
   year: string | null;
   featured: boolean;
   /** Show the "view repo" button (when repoUrl is set). */
   showRepo: boolean;
   /** Show the "view demo" button (a link when demoUrl is set, else the "coming soon" note). */
   showDemo: boolean;
+  /** Show the "visit website" button (when websiteUrl is set). */
+  showWebsite: boolean;
   /** Case study: the problem the project solved. */
   challenge: string | null;
   /** Case study: what I took away from it. */

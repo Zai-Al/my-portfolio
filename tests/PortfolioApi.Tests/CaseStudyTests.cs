@@ -100,8 +100,10 @@ public class CaseStudyTests : IClassFixture<TestApiFactory>
             title = $"Hidden {slug}", slug, summary = "s", description = "d",
             repoUrl = "https://github.com/example/team-repo",
             demoUrl = "https://demo.example.com",
+            websiteUrl = "https://site.example.com",
             showRepo = false,
             showDemo = false,
+            showWebsite = false,
         });
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
@@ -110,22 +112,26 @@ public class CaseStudyTests : IClassFixture<TestApiFactory>
         var listed = await PublicProject(slug);
         Assert.Equal(JsonValueKind.Null, listed.GetProperty("repoUrl").ValueKind);
         Assert.Equal(JsonValueKind.Null, listed.GetProperty("demoUrl").ValueKind);
+        Assert.Equal(JsonValueKind.Null, listed.GetProperty("websiteUrl").ValueKind);
         var single = await _factory.CreateClient().GetFromJsonAsync<JsonElement>($"/api/projects/{id}");
         Assert.Equal(JsonValueKind.Null, single.GetProperty("repoUrl").ValueKind);
         Assert.Equal(JsonValueKind.Null, single.GetProperty("demoUrl").ValueKind);
+        Assert.Equal(JsonValueKind.Null, single.GetProperty("websiteUrl").ValueKind);
 
         // The admin still gets them, so saving the form doesn't wipe them.
         var full = await Admin().GetFromJsonAsync<JsonElement>("/api/projects/full");
         var mine = full.EnumerateArray().Single(p => p.GetProperty("slug").GetString() == slug);
         Assert.Equal("https://github.com/example/team-repo", mine.GetProperty("repoUrl").GetString());
         Assert.Equal("https://demo.example.com", mine.GetProperty("demoUrl").GetString());
+        Assert.Equal("https://site.example.com", mine.GetProperty("websiteUrl").GetString());
 
-        // The AI guide knows a repo exists, but never gets either link.
+        // The AI guide knows a repo exists, but never gets any of the links.
         using var scope = _factory.Services.CreateScope();
         var chunks = await KnowledgeSources.BuildChunksAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
         var text = string.Join("\n", chunks.Where(c => c.Title == $"Hidden {slug}").Select(c => c.Content));
         Assert.DoesNotContain("example/team-repo", text);
         Assert.DoesNotContain("demo.example.com", text);
+        Assert.DoesNotContain("site.example.com", text);
         Assert.Contains("Source code: private", text);
     }
 
@@ -138,19 +144,23 @@ public class CaseStudyTests : IClassFixture<TestApiFactory>
             title = $"Shown {slug}", slug, summary = "s", description = "d",
             repoUrl = "https://github.com/example/open-repo",
             demoUrl = "https://open-demo.example.com",
+            websiteUrl = "https://open-site.example.com",
             showRepo = true,
             showDemo = true,
+            showWebsite = true,
         });
 
         var listed = await PublicProject(slug);
         Assert.Equal("https://github.com/example/open-repo", listed.GetProperty("repoUrl").GetString());
         Assert.Equal("https://open-demo.example.com", listed.GetProperty("demoUrl").GetString());
+        Assert.Equal("https://open-site.example.com", listed.GetProperty("websiteUrl").GetString());
 
         using var scope = _factory.Services.CreateScope();
         var chunks = await KnowledgeSources.BuildChunksAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
         var text = string.Join("\n", chunks.Where(c => c.Title == $"Shown {slug}").Select(c => c.Content));
         Assert.Contains("Source code: https://github.com/example/open-repo", text);
         Assert.Contains("Live demo: https://open-demo.example.com", text);
+        Assert.Contains("Website: https://open-site.example.com", text);
     }
 
     [Fact]

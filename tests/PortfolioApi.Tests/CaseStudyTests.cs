@@ -163,6 +163,83 @@ public class CaseStudyTests : IClassFixture<TestApiFactory>
         Assert.Contains("Website: https://open-site.example.com", text);
     }
 
+    private static object HowItWorks(int layers = 2) => new
+    {
+        intro = "Every page is read from the database.",
+        introAr = "كل صفحة تُقرأ من قاعدة البيانات.",
+        layers = Enumerable.Range(0, layers).Select(i => new
+        {
+            name = i == 0 ? "Your browser" : $"Layer {i}",
+            nameAr = i == 0 ? "متصفحك" : null,
+            host = i == 0 ? null : "Render",
+            role = $"Role {i}",
+            link = i == 0 ? null : "HTTPS",
+            services = i == 0 ? new[] { "Analytics: visitor counts" } : Array.Empty<string>(),
+        }).ToArray(),
+        pointsHeading = "Security",
+        points = new[] { new { title = "Two-factor admin", text = "An authenticator code is required.", titleAr = "مصادقة ثنائية" } },
+    };
+
+    [Fact]
+    public async Task How_it_works_is_saved_in_both_languages_and_public()
+    {
+        var slug = $"how-{Guid.NewGuid():N}";
+        var created = await Admin().PostAsJsonAsync("/api/projects", new
+        {
+            title = $"How {slug}", slug, summary = "s", description = "d", howItWorks = HowItWorks(),
+        });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+
+        var how = (await PublicProject(slug)).GetProperty("howItWorks");
+        Assert.Equal("Every page is read from the database.", how.GetProperty("intro").GetString());
+        Assert.Equal("كل صفحة تُقرأ من قاعدة البيانات.", how.GetProperty("introAr").GetString());
+        Assert.Equal(2, how.GetProperty("layers").GetArrayLength());
+        Assert.Equal("متصفحك", how.GetProperty("layers")[0].GetProperty("nameAr").GetString());
+        Assert.Equal("Render", how.GetProperty("layers")[1].GetProperty("host").GetString());
+        Assert.Equal("مصادقة ثنائية", how.GetProperty("points")[0].GetProperty("titleAr").GetString());
+    }
+
+    [Fact]
+    public async Task How_it_works_is_empty_unless_filled_in()
+    {
+        var slug = $"nohow-{Guid.NewGuid():N}";
+        await Admin().PostAsJsonAsync("/api/projects", new { title = $"No how {slug}", slug, summary = "s", description = "d" });
+
+        Assert.Equal(JsonValueKind.Null, (await PublicProject(slug)).GetProperty("howItWorks").ValueKind);
+    }
+
+    [Fact]
+    public async Task How_it_works_has_a_size_limit()
+    {
+        var slug = $"big-{Guid.NewGuid():N}";
+        var response = await Admin().PostAsJsonAsync("/api/projects", new
+        {
+            title = $"Big {slug}", slug, summary = "s", description = "d", howItWorks = HowItWorks(layers: 13),
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_AI_guide_knows_how_it_works()
+    {
+        var slug = $"aihow-{Guid.NewGuid():N}";
+        await Admin().PostAsJsonAsync("/api/projects", new
+        {
+            title = $"AI how {slug}", slug, summary = "s", description = "d", howItWorks = HowItWorks(),
+        });
+
+        using var scope = _factory.Services.CreateScope();
+        var chunks = await KnowledgeSources.BuildChunksAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+        var text = string.Join("\n", chunks.Where(c => c.Title == $"AI how {slug}").Select(c => c.Content));
+        Assert.Contains("How it works:", text);
+        Assert.Contains("1. Your browser: Role 0", text);
+        Assert.Contains("Uses: Analytics: visitor counts", text);
+        Assert.Contains("2. Layer 1 (on Render): Role 1", text);
+        Assert.Contains("Reached via: HTTPS", text);
+        Assert.Contains("- Two-factor admin: An authenticator code is required.", text);
+    }
+
     [Fact]
     public async Task SEO_description_is_saved_in_both_languages_and_public()
     {

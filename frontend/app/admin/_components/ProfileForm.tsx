@@ -5,9 +5,8 @@
 import { useState } from "react";
 import { saveSiteSettings } from "@/lib/api/admin";
 import type { SiteSettings } from "@/lib/types";
-import { parseField } from "../_lib/fields";
 import { SETTINGS_FIELDS } from "../_lib/formConfig";
-import FieldInput from "./FieldInput";
+import FieldGrid from "./FieldGrid";
 import TranslateButton from "./TranslateButton";
 
 /** The single SiteSettings row: hero, about, contact links, CV and photo. */
@@ -44,21 +43,14 @@ export default function ProfileForm({
 
   return (
     <section>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {SETTINGS_FIELDS.map((f) => (
-          <FieldInput
-            key={f.key as string}
-            field={f}
-            value={settings[f.key]}
-            wide={f.type === "textarea"}
-            folder={f.folder?.(settings)}
-            onChange={(raw) => {
-              onChange((s) => ({ ...s, [f.key]: parseField(f.type, raw) }));
-              setSaved(false);
-            }}
-          />
-        ))}
-      </div>
+      <FieldGrid
+        fields={SETTINGS_FIELDS}
+        values={settings}
+        onChange={(patch) => {
+          onChange((s) => ({ ...s, ...patch }));
+          setSaved(false);
+        }}
+      />
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <button
           onClick={save}

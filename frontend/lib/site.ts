@@ -56,35 +56,6 @@ function repoUrl(env: Record<string, string | undefined>): string | null {
   return `https://github.com/${VERCEL_GIT_REPO_OWNER}/${VERCEL_GIT_REPO_SLUG}`;
 }
 
-/** A link without "https://", "www.", ".git" or a trailing slash, lowercased, for comparing. */
-function plainLink(url: string | null | undefined): string | null {
-  if (!url) return null;
-  return url
-    .trim()
-    .toLowerCase()
-    .replace(/^https?:\/\/(www\.)?/, "")
-    .replace(/\/+$/, "")
-    .replace(/\.git$/, "");
-}
-
-/**
- * Whether a project is this website itself: its repo link is this site's GitHub repo, or its
- * website link is this site's address. Read from Vercel's build-time details, so no project is
- * named in the code. Its page then also explains how the site is built.
- */
-export function isThisSite(
-  project: Pick<Project, "repoUrl" | "websiteUrl">,
-  env: Record<string, string | undefined> = process.env,
-  siteUrl: string = SITE_URL
-): boolean {
-  const repo = plainLink(repoUrl(env));
-  const site = plainLink(siteUrl);
-  return (
-    (!!repo && plainLink(project.repoUrl) === repo) ||
-    (!!site && !site.startsWith("localhost") && plainLink(project.websiteUrl) === site)
-  );
-}
-
 /** "Team project · Some University · 2025" (the year only when the context lacks it). */
 export function projectSubtitle(project: Project): string | undefined {
   const year = project.year && !project.context?.includes(project.year) ? project.year : null;

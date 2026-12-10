@@ -76,6 +76,41 @@ export type SkillCategory = {
   nameAr: string | null;
 };
 
+/** One box in a project's "How it works" diagram (top to bottom). */
+export type HowItWorksLayer = {
+  name: string;
+  nameAr: string | null;
+  /** Where it runs, e.g. "Vercel". */
+  host: string | null;
+  role: string | null;
+  roleAr: string | null;
+  /** The label on the arrow from the layer above, e.g. "JSON over HTTPS". */
+  link: string | null;
+  linkAr: string | null;
+  /** Outside services this layer uses. */
+  services: string[];
+  servicesAr: string[];
+};
+
+/** One card under the diagram, e.g. a security measure. */
+export type HowItWorksPoint = {
+  title: string;
+  titleAr: string | null;
+  text: string | null;
+  textAr: string | null;
+};
+
+/** A project's "How it works" section, edited in the admin's project form. */
+export type ProjectHowItWorks = {
+  intro: string | null;
+  introAr: string | null;
+  layers: HowItWorksLayer[];
+  /** Empty = the site's default heading ("Security"). */
+  pointsHeading: string | null;
+  pointsHeadingAr: string | null;
+  points: HowItWorksPoint[];
+};
+
 export type Project = {
   id: number;
   title: string;
@@ -104,6 +139,8 @@ export type Project = {
   challenge: string | null;
   /** Case study: what I took away from it. */
   learned: string | null;
+  /** "How it works": architecture layers and key points (null = not filled in). */
+  howItWorks: ProjectHowItWorks | null;
   sortOrder: number;
   titleAr: string | null;
   summaryAr: string | null;

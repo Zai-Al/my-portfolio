@@ -109,6 +109,7 @@ public static class KnowledgeSources
                 Field("What I learned", p.Learned),
                 Bullets(p.Highlights),
                 List("Tech", p.Tech),
+                HowItWorks(p.HowItWorks),
                 // Only links the admin chose to show; a hidden repo is mentioned, never linked.
                 Field("Source code", p.PublicRepoUrl() ?? (string.IsNullOrWhiteSpace(p.RepoUrl) ? null : "private (not shared publicly)")),
                 Field("Live demo", p.PublicDemoUrl()),
@@ -153,6 +154,26 @@ public static class KnowledgeSources
         Project => $"Projects section → {c.Title} → View details",
         _ => null,
     };
+
+    /// <summary>"How it works" as text: the layers top to bottom, then the key points.</summary>
+    private static string? HowItWorks(ProjectHowItWorks? how)
+    {
+        if (how is null || (how.Layers.Count == 0 && how.Points.Count == 0)) return null;
+        var layers = how.Layers.Where(l => !string.IsNullOrWhiteSpace(l.Name)).Select((l, i) => Lines(
+            $"{i + 1}. {l.Name.Trim()}" + (string.IsNullOrWhiteSpace(l.Host) ? "" : $" (on {l.Host.Trim()})")
+                + (string.IsNullOrWhiteSpace(l.Role) ? "" : $": {l.Role.Trim()}"),
+            i > 0 ? Field("   Reached via", l.Link) : null,
+            List("   Uses", l.Services)));
+        var points = how.Points.Where(x => !string.IsNullOrWhiteSpace(x.Title)).Select(x =>
+            $"- {x.Title.Trim()}" + (string.IsNullOrWhiteSpace(x.Text) ? "" : $": {x.Text.Trim()}"));
+        var heading = string.IsNullOrWhiteSpace(how.PointsHeading) ? "Security" : how.PointsHeading.Trim();
+        return Lines(
+            "How it works:",
+            Field("Overview", how.Intro),
+            Lines(layers.ToArray()),
+            points.Any() ? $"{heading}:" : null,
+            Lines(points.ToArray()));
+    }
 
     private static string? Field(string label, string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : $"{label}: {value.Trim()}";

@@ -5,9 +5,9 @@
 import { useState } from "react";
 import { FaLanguage } from "react-icons/fa";
 import { translateToArabic } from "@/lib/api/admin";
-import { ApiError } from "@/lib/api/http";
+import { describeTranslateError } from "../_lib/describeError";
 import type { FieldConfig } from "../_lib/fields";
-import { asArabicFields, textsToTranslate } from "../_lib/translate";
+import { firstBatch, textsToTranslate, translatedValues } from "../_lib/translate";
 
 /**
  * Fills the form's empty Arabic boxes with a Gemini translation of the English ones (free
@@ -30,29 +30,27 @@ export default function TranslateButton<T>({
   const [message, setMessage] = useState("");
   const pending = textsToTranslate(fields, values);
   const count = Object.keys(pending).length;
+  const batch = firstBatch(pending);
+  const sent = Object.keys(batch).length;
 
   async function translate() {
     setStatus("working");
     setMessage("");
     try {
-      const { fields: translated } = await translateToArabic(token, pending);
-      onTranslated(asArabicFields(translated) as Partial<T>);
-      const missed = count - Object.keys(translated).length;
+      const { fields: translated } = await translateToArabic(token, batch);
+      onTranslated(translatedValues(fields, values, translated));
+      const missed = sent - Object.keys(translated).length;
       setStatus("done");
       setMessage(
-        missed > 0
-          ? `translated ${count - missed}, ${missed} left empty: check them, then save`
-          : "translated: check the Arabic, then save"
+        count > sent
+          ? `translated ${sent - missed}: press the button again for the other ${count - sent}`
+          : missed > 0
+            ? `translated ${sent - missed}, ${missed} left empty: check them, then save`
+            : "translated: check the Arabic, then save"
       );
     } catch (e) {
       setStatus("error");
-      setMessage(
-        e instanceof ApiError && e.status === 429
-          ? "Too many translations in a row. Wait a few minutes."
-          : e instanceof ApiError && e.details[0]
-            ? e.details[0]
-            : "The translation failed. Try again."
-      );
+      setMessage(describeTranslateError(e));
     }
   }
 

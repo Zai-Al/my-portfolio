@@ -1,6 +1,8 @@
 ﻿// Copyright (c) 2026 Zainab Alawi. All rights reserved.
 
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using PortfolioApi.Models;
 
 namespace PortfolioApi.Data;
@@ -13,6 +15,9 @@ namespace PortfolioApi.Data;
 public class AppDbContext : DbContext
 {
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+
+    /// <summary>How JSON columns are written: camelCase, like the API.</summary>
+    private static readonly JsonSerializerOptions JsonColumn = new(JsonSerializerDefaults.Web);
 
     public DbSet<Experience> Experiences => Set<Experience>();
     public DbSet<Project> Projects => Set<Project>();
@@ -29,6 +34,19 @@ public class AppDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Project>().HasIndex(p => p.Slug).IsUnique();
+
+        // "How it works" is one nested block that's always read and saved whole, so it's one
+        // jsonb column. A plain converted property (not an owned type) so the shared update's
+        // SetValues copies it like any other field.
+        var howItWorks = modelBuilder.Entity<Project>().Property(p => p.HowItWorks)
+            .HasConversion(
+                v => v == null ? null : JsonSerializer.Serialize(v, JsonColumn),
+                v => v == null ? null : JsonSerializer.Deserialize<ProjectHowItWorks>(v, JsonColumn),
+                new ValueComparer<ProjectHowItWorks?>(
+                    (a, b) => JsonSerializer.Serialize(a, JsonColumn) == JsonSerializer.Serialize(b, JsonColumn),
+                    v => JsonSerializer.Serialize(v, JsonColumn).GetHashCode(),
+                    v => v == null ? null : JsonSerializer.Deserialize<ProjectHowItWorks>(JsonSerializer.Serialize(v, JsonColumn), JsonColumn)));
+        if (Database.IsNpgsql()) howItWorks.HasColumnType("jsonb");
 
         modelBuilder.Entity<Skill>()
             .HasOne(s => s.SkillCategory)

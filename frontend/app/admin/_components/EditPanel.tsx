@@ -2,14 +2,17 @@
 
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 
 /**
  * Slide-over panel on the right for one add/edit form. Esc, the backdrop or ✕ ask
  * `onClose`, which decides whether unsaved changes can be dropped. Focus stays
- * inside while it is open and goes back to the button that opened it.
+ * inside while it is open and goes back to the button that opened it. `wide` gives a bigger
+ * panel (an editor opened from inside another panel). Rendered at the end of the page, so a
+ * panel opened from inside another one isn't clipped or moved by it.
  */
 export default function EditPanel({
   open,
@@ -18,6 +21,7 @@ export default function EditPanel({
   onClose,
   footer,
   children,
+  wide = false,
 }: {
   open: boolean;
   title: string;
@@ -25,8 +29,10 @@ export default function EditPanel({
   onClose: () => void;
   footer: React.ReactNode;
   children: React.ReactNode;
+  wide?: boolean;
 }) {
   const panelRef = useRef<HTMLElement>(null);
+  const titleId = useId();
   const reduceMotion = useReducedMotion();
   useFocusTrap(panelRef, open, onClose);
 
@@ -42,7 +48,9 @@ export default function EditPanel({
 
   const instant = { duration: 0 };
 
-  return (
+  // Only in the browser (panels start closed, so the server has nothing to draw).
+  if (typeof document === "undefined") return null;
+  return createPortal(
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-50">
@@ -59,8 +67,8 @@ export default function EditPanel({
             ref={panelRef}
             role="dialog"
             aria-modal="true"
-            aria-labelledby="edit-panel-title"
-            className="absolute inset-y-0 right-0 flex w-full max-w-2xl flex-col border-l border-border bg-panel shadow-2xl"
+            aria-labelledby={titleId}
+            className={`absolute inset-y-0 right-0 flex w-full flex-col ${wide ? "max-w-5xl" : "max-w-2xl"} border-l border-border bg-panel shadow-2xl`}
             initial={reduceMotion ? false : { x: "100%" }}
             animate={{ x: 0 }}
             exit={reduceMotion ? undefined : { x: "100%" }}
@@ -69,7 +77,7 @@ export default function EditPanel({
             <header className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
               <div className="min-w-0">
                 {subtitle && <p className="font-mono text-xs text-accent">{subtitle}</p>}
-                <h2 id="edit-panel-title" className="truncate font-display text-lg font-semibold">
+                <h2 id={titleId} className="truncate font-display text-lg font-semibold">
                   {title}
                 </h2>
               </div>
@@ -88,6 +96,7 @@ export default function EditPanel({
           </motion.aside>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

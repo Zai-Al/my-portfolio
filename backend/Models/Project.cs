@@ -32,6 +32,8 @@ public class Project : IOrderedEntity
     public string? Challenge { get; set; }
     /// <summary>Case study: what I took away from it (optional).</summary>
     public string? Learned { get; set; }
+    /// <summary>"How it works": architecture layers and key points (optional; JSON column).</summary>
+    public ProjectHowItWorks? HowItWorks { get; set; }
     public int SortOrder { get; set; }
 
     // Arabic versions (shown on /ar; empty = fall back to the English field).

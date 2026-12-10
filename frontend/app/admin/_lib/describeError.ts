@@ -33,3 +33,11 @@ export function describeError(e: unknown): string {
       return `The server couldn't save this (error ${e.status}). Check for a duplicate slug or a missing required field.${detail}`;
   }
 }
+
+/** Why "translate to Arabic" failed, in words. */
+export function describeTranslateError(e: unknown): string {
+  if (e instanceof ApiError && e.status === 429)
+    return "Too many translations in a row. Wait a few minutes.";
+  if (e instanceof ApiError && e.details[0]) return e.details[0];
+  return "The translation failed. Try again.";
+}

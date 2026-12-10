@@ -79,6 +79,36 @@ public class ApiOnPostgresTests(PostgresFixture postgres)
     }
 
     [SkippableFact]
+    public async Task How_it_works_is_stored_as_json_and_replaced_on_save()
+    {
+        Skip.If(postgres.Unavailable is not null, postgres.Unavailable);
+        await using var api = await NewApi();
+        object Project(string layer) => new
+        {
+            title = "Sample Shop", slug = "sample-shop", summary = "s", description = "d",
+            howItWorks = new
+            {
+                intro = "From the browser down.",
+                layers = new object[] { new { name = layer, nameAr = "المتصفح", services = new[] { "Analytics" } } },
+                points = new object[] { new { title = "Two-factor admin", text = "An app code is required." } },
+            },
+        };
+        var created = await Admin(api).PostAsJsonAsync("/api/projects", Project("Browser"));
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+
+        // The shared update copies the whole block, not just the plain columns.
+        Assert.Equal(HttpStatusCode.NoContent, (await Admin(api).PutAsJsonAsync($"/api/projects/{id}", Project("Phone"))).StatusCode);
+
+        var project = Assert.Single((await api.CreateClient().GetFromJsonAsync<JsonElement>("/api/projects")).EnumerateArray());
+        var how = project.GetProperty("howItWorks");
+        Assert.Equal("Phone", how.GetProperty("layers")[0].GetProperty("name").GetString());
+        Assert.Equal("المتصفح", how.GetProperty("layers")[0].GetProperty("nameAr").GetString());
+        Assert.Equal("Analytics", how.GetProperty("layers")[0].GetProperty("services")[0].GetString());
+        Assert.Equal("Two-factor admin", how.GetProperty("points")[0].GetProperty("title").GetString());
+    }
+
+    [SkippableFact]
     public async Task A_duplicate_slug_is_a_readable_409_not_a_server_error()
     {
         Skip.If(postgres.Unavailable is not null, postgres.Unavailable);

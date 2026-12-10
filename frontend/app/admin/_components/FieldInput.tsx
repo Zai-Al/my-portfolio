@@ -13,14 +13,27 @@ export default function FieldInput<T>({
   onChange,
   wide = false,
   folder = "misc",
+  token = "",
 }: {
   field: FieldConfig<T>;
   value: unknown;
-  onChange: (raw: string | boolean) => void;
+  /** The raw input (text, a checkbox's true/false, or a custom editor's value); see parseField. */
+  onChange: (raw: unknown) => void;
   wide?: boolean;
   /** Storage folder for file/files uploads. */
   folder?: string;
+  /** The admin's sign-in, handed to custom editors. */
+  token?: string;
 }) {
+  if (field.type === "custom" && field.editor) {
+    const Editor = field.editor;
+    return (
+      <div className="sm:col-span-2">
+        <Editor label={field.label} value={value} onChange={onChange} token={token} />
+      </div>
+    );
+  }
+
   if (field.type === "bool") {
     return (
       <label className="flex items-center gap-2 font-mono text-xs text-gray-400">

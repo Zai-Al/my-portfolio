@@ -15,19 +15,12 @@ import type {
   SkillCategory,
 } from "@/lib/types";
 import { IMAGE_TYPES, PDF_TYPE } from "@/lib/storage";
-import type { FieldConfig, SelectOption } from "./fields";
+import { arabic, type FieldConfig, type SelectOption } from "./fields";
+import { applyArabic, arabicPending, emptyHowItWorks } from "@/lib/howItWorks";
+import type { ProjectHowItWorks } from "@/lib/types";
+import HowItWorksField from "../_components/HowItWorksField";
 
 const ICON_FIELD = { label: "Icon", type: "icon" as const };
-
-/**
- * The Arabic copy of a text field, placed right under the English one. Shown on /ar; left
- * empty, the site shows the English text there instead.
- */
-const arabic = <T>(
-  key: keyof T,
-  label: string,
-  type: "text" | "textarea" | "list" | "lines"
-): FieldConfig<T> => ({ key, label: `${label} · عربي`, type, arabic: true });
 
 /** Upload folder per project, e.g. "projects/sample-shop" (before a slug is set: "projects/unsorted"). */
 const projectFolder = (p: Partial<Project>) =>
@@ -178,6 +171,18 @@ export const PROJECT_FIELDS: FieldConfig<Project>[] = [
   { key: "learned", label: "Case study: what I learned (optional)", type: "textarea" },
   arabic("learnedAr", "What I learned", "textarea"),
   { key: "tech", label: "Tech (comma separated)", type: "list" },
+  {
+    key: "howItWorks",
+    label: "How it works (optional: shown on the project's page)",
+    type: "custom",
+    editor: HowItWorksField,
+    // So the form's "translate to Arabic" button fills the Arabic inside it too.
+    arabicParts: {
+      pending: (value) => arabicPending(value as ProjectHowItWorks | null),
+      apply: (value, translated) =>
+        applyArabic((value as ProjectHowItWorks | null) ?? emptyHowItWorks(), translated),
+    },
+  },
   {
     key: "screenshots",
     label: "Screenshots",

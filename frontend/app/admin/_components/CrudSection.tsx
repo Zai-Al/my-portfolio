@@ -7,18 +7,12 @@ import { adminCreate, adminDelete, adminReorder, adminUpdate } from "@/lib/api/a
 import { ApiError } from "@/lib/api/http";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { describeError } from "../_lib/describeError";
-import {
-  emptyFromFields,
-  parseField,
-  stripUndefined,
-  type FieldConfig,
-  type FieldType,
-} from "../_lib/fields";
+import { emptyFromFields, stripUndefined, type FieldConfig } from "../_lib/fields";
 import { useListSearch } from "../_hooks/useListSearch";
 import type { SearchConfig } from "../_lib/search";
 import { FilterChips, SearchPanel, SearchToggle } from "./SearchPanel";
 import EditPanel from "./EditPanel";
-import FieldInput from "./FieldInput";
+import FieldGrid from "./FieldGrid";
 import TranslateButton from "./TranslateButton";
 
 type Ordered = { id: number; sortOrder: number };
@@ -114,10 +108,6 @@ export default function CrudSection<T extends Ordered>({
     )
       return;
     close();
-  }
-
-  function setField(key: keyof T, type: FieldType, raw: string | boolean) {
-    setForm((f) => (f ? { ...f, [key]: parseField(type, raw) } : f));
   }
 
   async function save() {
@@ -322,18 +312,12 @@ export default function CrudSection<T extends Ordered>({
           </p>
         )}
         {form && (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {fields.map((f) => (
-              <FieldInput
-                key={f.key as string}
-                field={f}
-                value={(form as Record<string, unknown>)[f.key as string]}
-                wide={f.type === "textarea" || f.type === "lines"}
-                folder={f.folder?.(form)}
-                onChange={(raw) => setField(f.key, f.type, raw)}
-              />
-            ))}
-          </div>
+          <FieldGrid
+            fields={fields}
+            values={form}
+            token={token}
+            onChange={(patch) => setForm((f) => (f ? { ...f, ...patch } : f))}
+          />
         )}
       </EditPanel>
       {confirmDialog}

@@ -19,7 +19,7 @@ namespace PortfolioApi.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "extensions", "vector");
@@ -365,6 +365,9 @@ namespace PortfolioApi.Migrations
                     b.PrimitiveCollection<List<string>>("HighlightsAr")
                         .IsRequired()
                         .HasColumnType("text[]");
+
+                    b.Property<string>("HowItWorks")
+                        .HasColumnType("jsonb");
 
                     b.Property<string>("Icon")
                         .IsRequired()

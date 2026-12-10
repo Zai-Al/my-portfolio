@@ -11,8 +11,16 @@ import ProjectDetails from "@/components/sections/ProjectDetails";
 import DynamicIcon from "@/components/ui/DynamicIcon";
 import { getGuides, getProjects, getSiteSettings } from "@/lib/api/public";
 import { localize } from "@/lib/i18n/localize";
-import { clip, projectJsonLd, projectPath, projectSubtitle, starterQuestions } from "@/lib/site";
+import {
+  clip,
+  isThisSite,
+  projectJsonLd,
+  projectPath,
+  projectSubtitle,
+  starterQuestions,
+} from "@/lib/site";
 import { localePath } from "@/i18n/routing";
+import HowThisSiteWorks from "@/components/sections/HowThisSiteWorks";
 
 // One page per project, for links on a CV or LinkedIn and for search engines. Built ahead
 // of time for every project in the database (both languages); one added later is built on
@@ -117,6 +125,9 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/proje
           <div className="mt-8 rounded-xl border border-border bg-panel/40 p-6">
             <ProjectDetails key={project.slug} project={project} ownerName={settings.fullName} />
           </div>
+
+          {/* This site's own project page also explains how the site is built. */}
+          {isThisSite(project) && <HowThisSiteWorks />}
 
           {projects.length > 1 && (
             <nav

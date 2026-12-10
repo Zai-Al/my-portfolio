@@ -198,5 +198,71 @@
     "retry": "try again",
     "goHome": "cd ~ (home)",
     "seeProjects": "ls projects"
+  },
+  "howItWorks": {
+    "heading": "How this site works",
+    "intro": "Everything here is read from the site's own database through its own API. This is the path a visit takes, and what keeps it safe.",
+    "diagram": "Architecture",
+    "diagramLabel": "The browser loads pages from Next.js on Vercel. Next.js reads a .NET API on Render, which reads PostgreSQL with pgvector on Supabase and asks Google Gemini for AI answers.",
+    "layers": {
+      "browser": {
+        "name": "Your browser",
+        "role": "Pages in English or Arabic, the terminal and the AI guide."
+      },
+      "web": {
+        "name": "Next.js 16 · React 19",
+        "host": "Vercel",
+        "role": "Builds and caches the pages; rebuilt as soon as content changes."
+      },
+      "api": {
+        "name": ".NET 10 API",
+        "host": "Render · Docker",
+        "role": "Serves the content, the admin portal and the AI guide."
+      },
+      "db": {
+        "name": "PostgreSQL + pgvector",
+        "host": "Supabase",
+        "role": "Every text on the site, and the AI guide's search index."
+      }
+    },
+    "links": {
+      "web": "HTTPS",
+      "api": "JSON over HTTPS",
+      "db": "EF Core"
+    },
+    "side": {
+      "goatcounter": "GoatCounter: cookieless visitor counts",
+      "turnstile": "Cloudflare Turnstile: bot check before the email is shown",
+      "gemini": "Google Gemini: AI guide answers (RAG over this site) and Arabic drafts",
+      "auth": "Supabase Auth: admin sign-in with an authenticator app",
+      "realtime": "Supabase Realtime: open pages update when content changes"
+    },
+    "securityHeading": "Security",
+    "security": {
+      "mfa": {
+        "title": "Two-factor admin",
+        "text": "The API accepts an admin only after an authenticator-app code."
+      },
+      "headers": {
+        "title": "Strict browser rules",
+        "text": "A Content-Security-Policy lists every place a page may load from, with HSTS and other security headers."
+      },
+      "database": {
+        "title": "Locked database",
+        "text": "Row-level security on every table: the public key can't read or change anything; only the API can."
+      },
+      "abuse": {
+        "title": "Bots and abuse",
+        "text": "Cloudflare Turnstile guards the email address; the contact form and AI guide are rate-limited."
+      },
+      "tests": {
+        "title": "Tested on every change",
+        "text": "API tests (including a real PostgreSQL in a container), unit tests and browser smoke tests run in CI before anything is released."
+      },
+      "scanning": {
+        "title": "Watched dependencies",
+        "text": "CodeQL scans the code, Dependabot proposes updates, and new dependencies are reviewed."
+      }
+    }
   }
 }

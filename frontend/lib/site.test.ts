@@ -16,6 +16,7 @@ import {
   skillsText,
   sourceUrl,
   commitUrl,
+  isThisSite,
   starterQuestions,
   whoamiText,
   yearOf,
@@ -311,5 +312,38 @@ describe("commitUrl (Dashboard version links)", () => {
     expect(commitUrl(null, vercel)).toBeNull();
     expect(commitUrl("c5b3a5e", {})).toBeNull();
     expect(commitUrl("../../evil", vercel)).toBeNull();
+  });
+});
+
+describe("isThisSite (the project that is this website)", () => {
+  const env = {
+    VERCEL_GIT_PROVIDER: "github",
+    VERCEL_GIT_REPO_OWNER: "Someone",
+    VERCEL_GIT_REPO_SLUG: "my-site",
+  };
+  const none = { repoUrl: null, websiteUrl: null };
+
+  it("matches this site's repo, however the link is written", () => {
+    expect(
+      isThisSite({ ...none, repoUrl: "https://github.com/someone/my-site.git/" }, env, "")
+    ).toBe(true);
+    expect(isThisSite({ ...none, repoUrl: "https://github.com/someone/other" }, env, "")).toBe(
+      false
+    );
+  });
+
+  it("matches this site's address, but never localhost", () => {
+    expect(
+      isThisSite({ ...none, websiteUrl: "https://www.me.example/" }, {}, "https://me.example")
+    ).toBe(true);
+    expect(
+      isThisSite({ ...none, websiteUrl: "http://localhost:3000" }, {}, "http://localhost:3000")
+    ).toBe(false);
+  });
+
+  it("is false when the repo isn't known (a local build)", () => {
+    expect(isThisSite({ ...none, repoUrl: "https://github.com/someone/my-site" }, {}, "")).toBe(
+      false
+    );
   });
 });

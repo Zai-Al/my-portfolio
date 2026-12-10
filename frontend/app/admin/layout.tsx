@@ -6,6 +6,7 @@ import AuroraBackground from "@/components/layout/AuroraBackground";
 import Monitoring from "@/components/layout/Monitoring";
 import messages from "@/messages/en.json";
 import "../globals.css";
+import DarkReaderLock from "@/components/layout/DarkReaderLock";
 
 // The admin portal is private: keep it out of search results and link previews.
 export const metadata: Metadata = {
@@ -19,7 +20,13 @@ export const metadata: Metadata = {
 // Same aurora backdrop as the public site, behind the login screens and dashboard.
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" dir="ltr">
+    <html
+      lang="en"
+      dir="ltr"
+      // Extensions (e.g. Dark Reader) add attributes to <html> before React loads; this tag only.
+      suppressHydrationWarning
+    >
+      <DarkReaderLock />
       <body className="font-body antialiased">
         <NextIntlClientProvider locale="en" messages={messages}>
           <div className="relative isolate min-h-screen">

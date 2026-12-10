@@ -12,6 +12,7 @@ import Monitoring from "@/components/layout/Monitoring";
 import GoatCounter from "@/components/layout/GoatCounter";
 import LanguageSwitch from "@/components/layout/LanguageSwitch";
 import "../globals.css";
+import DarkReaderLock from "@/components/layout/DarkReaderLock";
 
 // Both languages are built ahead of time, like the English site was before.
 export function generateStaticParams() {
@@ -54,7 +55,13 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   setRequestLocale(locale);
 
   return (
-    <html lang={locale} dir={isRtl(locale) ? "rtl" : "ltr"}>
+    <html
+      lang={locale}
+      dir={isRtl(locale) ? "rtl" : "ltr"}
+      // Extensions (e.g. Dark Reader) add attributes to <html> before React loads; this tag only.
+      suppressHydrationWarning
+    >
+      <DarkReaderLock />
       <body className="font-body antialiased">
         {/* Hands the UI strings for this language to the client components. */}
         <NextIntlClientProvider>

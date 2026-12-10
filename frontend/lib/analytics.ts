@@ -1,11 +1,15 @@
 // Copyright (c) 2026 Zainab Alawi. All rights reserved.
 
-// What visitors do on the site, sent to Umami Cloud as custom events (page views are counted by
-// Umami itself). Cookieless, and only public facts: a command name, a project slug, never what a
-// visitor typed to the AI guide. Does nothing until NEXT_PUBLIC_UMAMI_WEBSITE_ID is set (the
-// script is then on the page) and never on /admin (its own layout has no Umami).
+// What visitors do on the site, sent to GoatCounter: page views (components/layout/GoatCounter.tsx)
+// and the custom events below. Cookieless, and only public facts: a command name, a project slug,
+// never what a visitor typed to the AI guide. Does nothing until NEXT_PUBLIC_GOATCOUNTER_CODE is
+// set (the script is then on the page), and never on /admin (its own layout has no GoatCounter).
 
-/** Every event the site sends, with the details each one carries. Names ≤ 50 characters (Umami's limit). */
+/**
+ * Every event the site sends, with the details each one carries. GoatCounter events have a name
+ * only, so the details go into it in this order: "project-link:my-app:repo" (the admin's Visitors
+ * panel splits them again at the first ":").
+ */
 export type AnalyticsEvents = {
   /** A known terminal command ran ("whoami", "open my-project"); anything else is "other". */
   "terminal-command": { command: string };
@@ -23,16 +27,38 @@ export type AnalyticsEvents = {
   "language-switch": { to: string };
 };
 
-type Umami = { track: (event: string, data?: Record<string, string>) => void };
+type GoatCounter = { count: (vars: { path: string; title?: string; event?: boolean }) => void };
 
-/** Sends one event to Umami if its script is on the page; otherwise (local, not set up yet) nothing happens. */
+/** The name GoatCounter stores for an event: its name, then each detail, joined by ":". */
+export function eventPath(event: string, data?: Record<string, string>): string {
+  return [event, ...Object.values(data ?? {})].join(":");
+}
+
+/**
+ * Whether this visit is counted: only on the live site (when its address is known; previews and
+ * localhost never count), and never when the browser asks not to be tracked.
+ */
+export function shouldCount(where: {
+  hostname: string;
+  productionHost?: string;
+  doNotTrack?: string | null;
+}): boolean {
+  if (where.doNotTrack === "1" || where.doNotTrack === "yes") return false;
+  return !where.productionHost || where.hostname === where.productionHost;
+}
+
+/** Sends one event to GoatCounter if its script is on the page; otherwise (local, not set up yet) nothing happens. */
 export function track<E extends keyof AnalyticsEvents>(
   event: E,
   ...[data]: AnalyticsEvents[E] extends Record<string, never> ? [] : [AnalyticsEvents[E]]
 ): void {
-  const umami = (globalThis as { umami?: Umami }).umami;
+  const goatcounter = (globalThis as { goatcounter?: Partial<GoatCounter> }).goatcounter;
   try {
-    umami?.track(event, data);
+    goatcounter?.count?.({
+      path: eventPath(event, data as Record<string, string> | undefined),
+      title: event,
+      event: true,
+    });
   } catch {
     // Analytics must never break the page.
   }

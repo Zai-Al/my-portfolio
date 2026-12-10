@@ -3,7 +3,7 @@
 // next-intl: loads the UI strings for each language (i18n/request.ts).
 const withNextIntl = require("next-intl/plugin")();
 const { MEDIA_PATH } = require("./lib/media");
-const { umamiSettings } = require("./lib/umami");
+const { goatCounterSettings } = require("./lib/goatcounter");
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -18,9 +18,9 @@ function origin(url) {
 
 const apiOrigin = origin(process.env.NEXT_PUBLIC_API_URL);
 const supabaseOrigin = origin(process.env.NEXT_PUBLIC_SUPABASE_URL);
-// Umami Cloud (visitor analytics, lib/umami.js): only once its website id is set. The script
+// GoatCounter (visitor analytics, lib/goatcounter.js): only once its code is set. The script
 // loads from one host and sends to another.
-const umami = umamiSettings(process.env);
+const goatcounter = goatCounterSettings(process.env);
 // Live updates: Supabase Realtime is a WebSocket on the same host (wss://).
 const supabaseRealtime = supabaseOrigin && supabaseOrigin.replace(/^https:/, "wss:");
 
@@ -32,10 +32,10 @@ const csp = [
   // Vercel Analytics / Speed Insights load their debug scripts from va.vercel-scripts.com
   // (in production they're served from this site's own /_vercel/* paths instead).
   // Cloudflare Turnstile (spam check behind "Show email") loads its script from challenges.cloudflare.com.
-  // Umami's script comes from its own host (only when set up).
+  // GoatCounter's script comes from its own host (only when set up).
   [
     "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
-    umami?.scriptOrigin,
+    goatcounter?.scriptOrigin,
     isDev && "'unsafe-eval' https://va.vercel-scripts.com",
   ]
     .filter(Boolean)
@@ -43,17 +43,18 @@ const csp = [
   // Inline styles come from Framer Motion; the fonts' CSS comes from Google Fonts.
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
-  // data: is the two-factor QR code; Supabase is for images once they move to Storage (Step 3.3).
-  ["img-src 'self' data: blob:", supabaseOrigin].filter(Boolean).join(" "),
+  // data: is the two-factor QR code; Supabase is for images once they move to Storage (Step 3.3);
+  // GoatCounter falls back to an image request where the browser can't send a beacon.
+  ["img-src 'self' data: blob:", supabaseOrigin, goatcounter?.sendOrigin].filter(Boolean).join(" "),
   // Who the page may call: our API, Supabase Auth, Supabase Realtime (live updates),
-  // GitHub stats (terminal), Umami (when set up), dev hot reload.
+  // GitHub stats (terminal), GoatCounter (when set up), dev hot reload.
   [
     "connect-src 'self'",
     apiOrigin,
     supabaseOrigin,
     supabaseRealtime,
     "https://api.github.com",
-    umami?.sendOrigin,
+    goatcounter?.sendOrigin,
     isDev && "ws:",
   ]
     .filter(Boolean)

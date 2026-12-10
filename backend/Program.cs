@@ -14,6 +14,7 @@ using PortfolioApi.Services.Gemini;
 using PortfolioApi.Services.GitHub;
 using PortfolioApi.Services.SystemLog;
 using PortfolioApi.Services.Turnstile;
+using PortfolioApi.Services.Visitors;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -222,6 +223,11 @@ builder.Services.AddScoped<IDiagnosticCheck, SystemLogCheck>();
 builder.Services.AddMemoryCache();
 builder.Services.Configure<GitHubOptions>(builder.Configuration.GetSection(GitHubOptions.Section));
 builder.Services.AddHttpClient<GitHubStatus>(client => client.Timeout = TimeSpan.FromSeconds(15));
+
+// --- Admin Dashboard, Visitors panel: GoatCounter's numbers (read only). ---
+builder.Services.Configure<GoatCounterOptions>(builder.Configuration.GetSection(GoatCounterOptions.Section));
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHttpClient<VisitorStats>(client => client.Timeout = TimeSpan.FromSeconds(15));
 
 // Only fields marked [Required] are mandatory; other strings may be left empty.
 builder.Services.AddControllers(options =>

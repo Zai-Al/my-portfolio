@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   getGitHubSummary,
@@ -12,6 +12,8 @@ import {
 } from "@/lib/api/admin";
 import { formatDate, formatDateTime, formatDuration } from "@/lib/format";
 import { describeError } from "../_lib/describeError";
+import { usePanelData } from "../_lib/usePanelData";
+import PanelHeader from "./PanelHeader";
 
 // The chart library loads only when the chart is shown, so the rest of the page appears sooner.
 const RunsChart = dynamic(() => import("@/components/charts/RunsChart"), {
@@ -53,57 +55,14 @@ const linkClass = "text-accent hover:underline";
  * (a failed one shows which job and step failed), and open pull requests with their checks.
  */
 export default function GitHubPanel({ token }: { token: string }) {
-  const [data, setData] = useState<GitHubSummary | null>(null);
-  const [notSetUp, setNotSetUp] = useState(false);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const result = await getGitHubSummary(token, true);
-      if (result.configured) setData(result.summary);
-      else setNotSetUp(true);
-      setError("");
-    } catch (e) {
-      setError(describeError(e));
-    } finally {
-      setLoading(false);
-    }
-  }, [token]);
-
-  // First load (callbacks, not the effect body, set the state).
-  useEffect(() => {
-    let cancelled = false;
-    getGitHubSummary(token)
-      .then((r) => {
-        if (cancelled) return;
-        if (r.configured) setData(r.summary);
-        else setNotSetUp(true);
-      })
-      .catch((e) => !cancelled && setError(describeError(e)))
-      .finally(() => !cancelled && setLoading(false));
-    return () => {
-      cancelled = true;
-    };
-  }, [token]);
+  const load = useCallback((fresh: boolean) => getGitHubSummary(token, fresh), [token]);
+  const { data, notSetUp, error, loading, refresh } = usePanelData<GitHubSummary>(load);
 
   const repoUrl = data ? `https://github.com/${data.repository}` : null;
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-display text-xl font-semibold">GitHub</h2>
-        <button
-          type="button"
-          onClick={load}
-          disabled={loading}
-          className="rounded border border-border px-2 py-1 font-mono text-xs text-gray-300 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {loading ? "loading…" : "refresh"}
-        </button>
-      </div>
-      <p className="mt-1 text-sm text-gray-400">
+      <PanelHeader title="GitHub" loading={loading} onRefresh={refresh}>
         CI and merges, read from GitHub (refreshes at most once a minute).
         {data && (
           <>
@@ -113,7 +72,7 @@ export default function GitHubPanel({ token }: { token: string }) {
             </a>
           </>
         )}
-      </p>
+      </PanelHeader>
 
       {error && (
         <p role="alert" className="mt-3 font-mono text-sm text-red-400">

@@ -49,6 +49,7 @@ public class AuthorizationTests : IClassFixture<TestApiFactory>
         yield return new object[] { "POST", "/api/status/checks/database" };
         yield return new object[] { "GET", "/api/status/github" };
         yield return new object[] { "GET", "/api/status/github/runs/1/failures" };
+        yield return new object[] { "GET", "/api/status/visitors" };
     }
 
     public static IEnumerable<object[]> PublicReads()

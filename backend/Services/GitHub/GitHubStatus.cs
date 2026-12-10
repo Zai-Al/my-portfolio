@@ -5,6 +5,7 @@ using System.Net.Http.Headers;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
+using PortfolioApi.Services.Caching;
 
 namespace PortfolioApi.Services.GitHub;
 
@@ -62,36 +63,9 @@ public class GitHubStatus
 
     public bool Configured => !string.IsNullOrWhiteSpace(_repository);
 
-    private const string SummaryKey = "github-summary";
-    private record CachedSummary(GitHubSummary Summary, DateTime At);
-    private static int _refreshing; // 1 while a background refresh runs (one at a time)
-
     /// <param name="waitForFresh">"refresh": wait for a new answer if the last is over a minute old.</param>
-    public async Task<GitHubSummary> GetSummaryAsync(CancellationToken ct, bool waitForFresh = false)
-    {
-        if (_cache.TryGetValue(SummaryKey, out CachedSummary? cached) && cached is not null)
-        {
-            var stale = DateTime.UtcNow - cached.At > CacheFor;
-            if (!stale) return cached.Summary;
-            if (waitForFresh) return await RefreshAsync(ct);
-            if (Interlocked.CompareExchange(ref _refreshing, 1, 0) == 0)
-                _ = Task.Run(async () =>
-                {
-                    try { await RefreshAsync(CancellationToken.None); }
-                    catch (GitHubUnavailableException) { } // keep showing the last answer
-                    finally { Volatile.Write(ref _refreshing, 0); }
-                });
-            return cached.Summary;
-        }
-        return await RefreshAsync(ct);
-    }
-
-    private async Task<GitHubSummary> RefreshAsync(CancellationToken ct)
-    {
-        var summary = await LoadSummaryAsync(ct);
-        _cache.Set(SummaryKey, new CachedSummary(summary, DateTime.UtcNow), TimeSpan.FromHours(1));
-        return summary;
-    }
+    public Task<GitHubSummary> GetSummaryAsync(CancellationToken ct, bool waitForFresh = false) =>
+        _cache.GetRefreshingAsync("github-summary", CacheFor, LoadSummaryAsync, waitForFresh, ct);
 
     /// <summary>For a failed run: which jobs failed and at which step.</summary>
     public Task<List<FailedStep>> GetFailedStepsAsync(long runId, CancellationToken ct) =>

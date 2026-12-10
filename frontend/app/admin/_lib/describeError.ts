@@ -21,6 +21,13 @@ export function describeError(e: unknown): string {
       return e.details[0] ?? "A matching entry already exists.";
     case 429:
       return "Too many requests. Wait a minute and try again.";
+    case 502:
+    case 503:
+    case 504:
+      // An outside service (GitHub, GoatCounter…) didn't answer; the API says which and why.
+      return e.details.length
+        ? e.details.join(" · ")
+        : `An outside service didn't answer (error ${e.status}). Try again in a minute.`;
     default:
       // 500 is usually a database rule, e.g. a duplicate project slug.
       return `The server couldn't save this (error ${e.status}). Check for a duplicate slug or a missing required field.${detail}`;

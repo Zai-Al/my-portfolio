@@ -105,10 +105,10 @@ export type GitHubSummary = {
  * (see fetchedAt); `fresh` ("refresh") waits for a new one if the last is over a minute old.
  */
 export const getGitHubSummary = (token: string, fresh = false) =>
-  request<{ configured: false } | { configured: true; summary: GitHubSummary }>(
-    `/api/status/github${fresh ? "?fresh=true" : ""}`,
-    { token, init: { cache: "no-store" } }
-  );
+  request<PanelAnswer<GitHubSummary>>(`/api/status/github${fresh ? "?fresh=true" : ""}`, {
+    token,
+    init: { cache: "no-store" },
+  });
 
 /** For a failed run: which job failed and at which step. */
 export const getRunFailures = (token: string, runId: number) =>
@@ -116,6 +116,44 @@ export const getRunFailures = (token: string, runId: number) =>
     token,
     init: { cache: "no-store" },
   });
+
+/** What an admin panel reading an outside service gets: nothing when it isn't set up. */
+export type PanelAnswer<T> = { configured: false } | { configured: true; summary: T };
+
+export type NamedCount = { name: string; count: number };
+
+/** The Visitors panel's numbers, read from GoatCounter (counts are visitors, not page views). */
+export type VisitorSummary = {
+  days: number;
+  from: string;
+  to: string;
+  visitors: number;
+  previousVisitors: number;
+  events: number;
+  previousEvents: number;
+  daily: { date: string; visitors: number; events: number }[];
+  pages: NamedCount[];
+  referrers: NamedCount[];
+  countries: NamedCount[];
+  eventCounts: (NamedCount & { details: NamedCount[] })[];
+  /** GoatCounter had more paths than one answer holds: pages and events may be incomplete. */
+  partial: boolean;
+  dashboardUrl: string;
+  fetchedAt: string;
+};
+
+export const VISITOR_RANGES = [7, 30, 90] as const;
+export type VisitorRange = (typeof VISITOR_RANGES)[number];
+
+/**
+ * The Visitors panel (GET /api/status/visitors); read only. Answers at once with the last result
+ * (see fetchedAt); `fresh` ("refresh") waits for a new one if the last is over 5 minutes old.
+ */
+export const getVisitorSummary = (token: string, days: VisitorRange, fresh = false) =>
+  request<PanelAnswer<VisitorSummary>>(
+    `/api/status/visitors?days=${days}${fresh ? "&fresh=true" : ""}`,
+    { token, init: { cache: "no-store" } }
+  );
 
 /** The AI guide's knowledge (GET /api/knowledge/status). */
 export type KnowledgeStatus = {

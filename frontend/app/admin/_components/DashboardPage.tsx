@@ -9,6 +9,8 @@ import { commitUrl } from "@/lib/site";
 import type { AdminPageId } from "../_lib/adminPages";
 import { describeError } from "../_lib/describeError";
 import GitHubPanel from "./GitHubPanel";
+import StatTile from "./StatTile";
+import VisitorsPanel from "./VisitorsPanel";
 
 // This site's own build (Vercel exposes these to the browser at build time; a local build has none).
 const SITE_COMMIT = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA;
@@ -35,24 +37,6 @@ function Commit({ sha, fallback }: { sha: string | null | undefined; fallback: s
     </a>
   ) : (
     <span>{short}</span>
-  );
-}
-
-/** One number with a label; opens the page it's about when given one. */
-function StatTile({ label, value, onOpen }: { label: string; value: number; onOpen?: () => void }) {
-  const body = (
-    <>
-      <span className="block font-display text-2xl font-bold text-white">{value}</span>
-      <span className="block font-mono text-xs text-gray-400">{label}</span>
-    </>
-  );
-  const className = "rounded border border-border bg-panel/40 px-4 py-3 text-left";
-  return onOpen ? (
-    <button type="button" onClick={onOpen} className={`${className} hover:border-accent/50`}>
-      {body}
-    </button>
-  ) : (
-    <div className={className}>{body}</div>
   );
 }
 
@@ -228,6 +212,8 @@ export default function DashboardPage({
               })}
             </ul>
           </div>
+
+          <VisitorsPanel token={token} />
 
           <GitHubPanel token={token} />
         </>

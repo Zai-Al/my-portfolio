@@ -45,8 +45,10 @@ public class GeminiClient : IGeminiClient
         var json = JsonSerializer.Serialize(body);
 
         var outcome = GeminiOutcome.Failed;
-        foreach (var model in new[] { _options.Model, _options.FallbackModel }.Distinct())
+        var models = Models();
+        for (var i = 0; i < models.Length; i++)
         {
+            var model = models[i];
             HttpResponseMessage? response = null;
             try
             {
@@ -56,7 +58,7 @@ public class GeminiClient : IGeminiClient
                 if (response.IsSuccessStatusCode)
                     return new(GeminiOutcome.Ok, ReadSse(response, model, cancellationToken));
 
-                _logger.LogWarning("Gemini model {Model} returned {Status}", model, (int)response.StatusCode);
+                LogRefused(model, response.StatusCode, hasFallback: i < models.Length - 1);
                 outcome = ToOutcome(response.StatusCode);
                 response.Dispose();
             }
@@ -86,8 +88,10 @@ public class GeminiClient : IGeminiClient
         });
 
         var outcome = GeminiOutcome.Failed;
-        foreach (var model in new[] { _options.Model, _options.FallbackModel }.Distinct())
+        var models = Models();
+        for (var i = 0; i < models.Length; i++)
         {
+            var model = models[i];
             try
             {
                 using var request = NewRequest($"{BaseUrl}/{model}:generateContent", json);
@@ -95,7 +99,7 @@ public class GeminiClient : IGeminiClient
                 if (response.IsSuccessStatusCode)
                     return new(GeminiOutcome.Ok, ExtractStreamText(await response.Content.ReadAsStringAsync(cancellationToken)));
 
-                _logger.LogWarning("Gemini model {Model} returned {Status}", model, (int)response.StatusCode);
+                LogRefused(model, response.StatusCode, hasFallback: i < models.Length - 1);
                 outcome = ToOutcome(response.StatusCode);
             }
             catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
@@ -162,6 +166,23 @@ public class GeminiClient : IGeminiClient
         };
         message.Headers.Add("x-goog-api-key", _options.ApiKey);
         return message;
+    }
+
+    private string[] Models() => new[] { _options.Model, _options.FallbackModel }.Distinct().ToArray();
+
+    /// <summary>
+    /// A model said no. "Busy" (503) with another model left to try is routine: Google's free
+    /// models are overloaded now and then, the fallback answers and the visitor never notices,
+    /// so it isn't a problem for the System log. Everything else is: a 429 means that model's
+    /// free quota is used up (worth knowing even when the fallback still answers), and the last
+    /// model saying no means the visitor got the "busy" / "resting" message instead of an answer.
+    /// </summary>
+    private void LogRefused(string model, HttpStatusCode status, bool hasFallback)
+    {
+        if (status == HttpStatusCode.ServiceUnavailable && hasFallback)
+            _logger.LogInformation("Gemini model {Model} was busy (503); trying the fallback model", model);
+        else
+            _logger.LogWarning("Gemini model {Model} returned {Status}", model, (int)status);
     }
 
     private static GeminiOutcome ToOutcome(HttpStatusCode status) => status switch

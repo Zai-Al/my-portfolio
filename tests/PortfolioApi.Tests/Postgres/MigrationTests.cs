@@ -63,15 +63,17 @@ public class MigrationTests(PostgresFixture postgres)
         Assert.Equal("extensions", extensionSchema);
     }
 
-    [SkippableFact]
-    public async Task The_system_log_table_has_row_level_security_on()
+    [SkippableTheory]
+    [InlineData("SystemLog")]
+    [InlineData("AiUsage")]
+    public async Task Tables_added_later_have_row_level_security_on(string table)
     {
         Skip.If(postgres.Unavailable is not null, postgres.Unavailable);
         await using var conn = new NpgsqlConnection(await postgres.CreateMigratedDatabaseAsync());
         await conn.OpenAsync();
 
-        // Deny-all, like every table: Supabase's public keys can't read the log.
-        var rls = await Scalar(conn, "SELECT relrowsecurity FROM pg_class WHERE relname = 'SystemLog'");
+        // Deny-all, like every table: Supabase's public keys can't read them.
+        var rls = await Scalar(conn, $"SELECT relrowsecurity FROM pg_class WHERE relname = '{table}'");
         Assert.Equal("True", rls);
     }
 

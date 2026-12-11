@@ -30,6 +30,7 @@ public class AppDbContext : DbContext
     public DbSet<SiteSettings> SiteSettings => Set<SiteSettings>();
     public DbSet<KnowledgeChunk> KnowledgeChunks => Set<KnowledgeChunk>();
     public DbSet<SystemLogEntry> SystemLog => Set<SystemLogEntry>();
+    public DbSet<AiUsage> AiUsage => Set<AiUsage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -78,6 +79,13 @@ public class AppDbContext : DbContext
             e.HasIndex(x => x.Fingerprint).IsUnique();
             // The admin list and the clean-up sort by when a problem last happened.
             e.HasIndex(x => x.LastSeen);
+        });
+
+        // One row per quota day and kind of Gemini call.
+        modelBuilder.Entity<AiUsage>(e =>
+        {
+            e.ToTable("AiUsage");
+            e.HasKey(u => new { u.Day, u.Kind });
         });
 
         // SiteSettings is a single row with a fixed id.

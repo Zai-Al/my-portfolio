@@ -37,6 +37,7 @@ Most tests use an in-memory database. The ones in `tests/PortfolioApi.Tests/Post
 | `Models/` | Entity classes |
 | `Migrations/` | EF Core migrations (`AddKnowledgeChunks` also turns on row-level security) |
 | `Services/Gemini/` | Typed `HttpClient` for embeddings and streamed answers |
+| `Services/AiUsage/` | Counts every Gemini call per quota day (midnight Pacific) and kind; decides when the AI guide "rests" |
 | `Services/Knowledge/` | RAG: chunking, the background indexer (`Channel<T>` queue + `BackgroundService`), retrieval, the system prompt, and an EF `SaveChangesInterceptor` that queues a re-index after content saves |
 | `Health/` | Database check behind `GET /health` |
 
@@ -63,6 +64,8 @@ Content types: `experiences`, `education`, `certifications`, `skill-categories`,
 | POST | `/api/contact` | public, rate-limited | Contact form |
 | GET, PATCH, DELETE | `/api/contact`, `/api/contact/{id}` | admin | Inbox |
 | POST | `/api/ask` | public, rate-limited | AI guide; answer streamed as Server-Sent Events |
+| GET | `/api/ask/status` | public | Is the AI guide answering today? `{ available, resetsAt }`, no counts |
+| GET | `/api/status/ai-usage` | admin | Today's Gemini calls per kind, the daily limit, the last 30 days |
 | POST | `/api/knowledge/reindex` | admin | Queue a full AI knowledge rebuild |
 | GET | `/api/knowledge/status` | admin | Rebuild state and chunk counts |
 | GET | `/health` | public | API and database health |
@@ -75,6 +78,7 @@ A Docker web service built from `backend/Dockerfile` (Root Directory, Dockerfile
 - `ConnectionStrings__DefaultConnection`
 - `Supabase__Url`, `Supabase__AdminEmail`
 - `Gemini__ApiKey`
+- `Ai__DailyQuestionLimit` (optional): visitor questions per quota day before the AI guide rests until midnight Pacific; set it a little under the model's free requests per day (Google AI Studio → Usage). Unset or 0 = rest only when Gemini says the quota is used up
 - `FrontendOrigin` (the frontend URL, for CORS)
 
 Schema changes are applied with `dotnet ef database update` against the production connection string. The free tier sleeps when idle, so the first request after a while takes up to a minute.

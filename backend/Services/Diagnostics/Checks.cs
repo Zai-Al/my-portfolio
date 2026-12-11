@@ -60,7 +60,7 @@ public sealed class AiSearchCheck(AppDbContext db, IGeminiClient gemini, Knowled
     {
         var chunks = await db.KnowledgeChunks.CountAsync(ct);
         if (chunks == 0)
-            return new(CheckStatus.Fail, "The AI knowledge is empty: use \"Rebuild AI knowledge\" on the AI Chatbot page.");
+            return new(CheckStatus.Fail, "The AI knowledge is empty: use \"Rebuild AI knowledge\" on the Dashboard's AI guide tab.");
         var embedded = await db.KnowledgeChunks.CountAsync(c => c.Embedding != null, ct);
 
         const string sample = "projects and experience";

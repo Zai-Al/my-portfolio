@@ -254,6 +254,30 @@ test("an error nothing caught is reported to the System log, once", async ({ pag
   });
 });
 
+test("a resting AI guide says until when in the terminal and the chat, before anyone types", async ({
+  page,
+}) => {
+  const resetsAt = new Date(Date.now() + 5 * 3_600_000).toISOString();
+  await page.route("**/api/ask/status", (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { "Access-Control-Allow-Origin": "*" },
+      contentType: "application/json",
+      body: JSON.stringify({ available: false, resetsAt }),
+    })
+  );
+  await page.goto("/");
+
+  const terminal = page.getByRole("status").filter({ hasText: "resting until" });
+  await expect(terminal).toBeVisible();
+
+  await page.getByRole("button", { name: /ask/i }).last().click();
+  const chat = page.getByRole("dialog");
+  await expect(chat.getByText(/resting until .* \(your time\)/)).toBeVisible();
+  await expect(chat.getByRole("textbox")).toBeDisabled();
+  await expect(chat.getByRole("link", { name: /go to Contact/ })).toBeVisible();
+});
+
 test("home page has no serious accessibility problems", async ({ page }) => {
   // Reduced motion: sections appear at once instead of fading in, so axe checks the final
   // colours, not text caught half-transparent mid-animation (a false contrast failure).

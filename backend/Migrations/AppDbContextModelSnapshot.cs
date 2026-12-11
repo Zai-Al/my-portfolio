@@ -25,6 +25,38 @@ namespace PortfolioApi.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "extensions", "vector");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("PortfolioApi.Models.AiUsage", b =>
+                {
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<int>("Answered")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Busy")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Calls")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("LastAnsweredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LastQuotaHitAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("QuotaHits")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Day", "Kind");
+
+                    b.ToTable("AiUsage", (string)null);
+                });
+
             modelBuilder.Entity("PortfolioApi.Models.Certification", b =>
                 {
                     b.Property<int>("Id")

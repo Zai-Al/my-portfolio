@@ -391,6 +391,41 @@
           ]
         },
         {
+          "name": "GET /api/ask/status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/api/ask/status",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "api",
+                "ask",
+                "status"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = pm.response.json();",
+                  "pm.test(\"200 with only yes/no and the reset time (no counts)\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(Object.keys(s).sort()).to.eql([\"available\", \"resetsAt\"]);",
+                  "  pm.expect(s.available).to.be.a(\"boolean\");",
+                  "  pm.expect(Date.parse(s.resetsAt), \"resetsAt is a time\").to.not.be.NaN;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "GET /api/projects/{unknown id} is 404",
           "request": {
             "method": "GET",
@@ -1786,6 +1821,25 @@
                 "api",
                 "status",
                 "visitors"
+              ]
+            }
+          },
+          "event": []
+        },
+        {
+          "name": "GET /api/status/ai-usage",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/api/status/ai-usage",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "api",
+                "status",
+                "ai-usage"
               ]
             }
           },

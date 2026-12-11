@@ -132,7 +132,10 @@
     "thinking": "thinking...",
     "rateLimited": "Easy there - that's a lot of questions. Give it a minute and try again.",
     "tooLong": "That question is too long - keep it under {max} characters.",
-    "unreachable": "Couldn't reach the AI right now - try again in a moment."
+    "unreachable": "Couldn't reach the AI right now - try again in a moment.",
+    "resting": "The AI guide is resting until {time} (your time): today's free AI quota is used up. Everything else on the site works - to get in touch, use Contact.",
+    "restingPlaceholder": "resting until {time}",
+    "goToContact": "go to Contact"
   },
   "terminal": {
     "welcome": "Welcome. Type 'help' for commands, or just ask me a question.",
@@ -175,7 +178,8 @@
     "exit": "There's no escape. Have you seen my projects yet? Try 'ls projects'.",
     "rmrf": "Nice try. This portfolio has backups, a CSP and two-factor login. 🔒",
     "secret": "There are {count} hidden commands in this terminal. Can you find them all? 👀",
-    "party": "🎉 Party mode! Every square lives or dies by Conway's Game of Life."
+    "party": "🎉 Party mode! Every square lives or dies by Conway's Game of Life.",
+    "resting": "The AI guide is resting until {time} (your time). Commands still work - type 'help'. To get in touch: cd contact"
   },
   "lightbox": {
     "previous": "Previous screenshot",

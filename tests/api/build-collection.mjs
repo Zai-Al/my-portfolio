@@ -89,6 +89,7 @@ const ADMIN_ENDPOINTS = [
   ["GET", "/api/status/github"],
   ["GET", "/api/status/github/runs/1/failures"],
   ["GET", "/api/status/visitors"],
+  ["GET", "/api/status/ai-usage"],
   ["POST", "/api/translate"],
 ];
 
@@ -193,6 +194,16 @@ const content = folder("Public content", "Every public read answers with the sha
 pm.test("200 with the same project", () => {
   pm.response.to.have.status(200);
   pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get("projectId")));
+});`,
+  }),
+  request("GET /api/ask/status", "GET", "{{apiUrl}}/api/ask/status", {
+    tests: `
+const s = pm.response.json();
+pm.test("200 with only yes/no and the reset time (no counts)", () => {
+  pm.response.to.have.status(200);
+  pm.expect(Object.keys(s).sort()).to.eql(["available", "resetsAt"]);
+  pm.expect(s.available).to.be.a("boolean");
+  pm.expect(Date.parse(s.resetsAt), "resetsAt is a time").to.not.be.NaN;
 });`,
   }),
   request("GET /api/projects/{unknown id} is 404", "GET", "{{apiUrl}}/api/projects/999999", {

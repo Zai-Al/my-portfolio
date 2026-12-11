@@ -118,6 +118,33 @@ describe("dashboardAlerts", () => {
   });
 });
 
+describe("dashboardAlerts: the AI guide", () => {
+  const ai = { resetsAt: "2026-12-12T08:00:00Z", questions: 250, limit: 250 };
+
+  it("flags a resting guide with the reason, linking to the AI guide tab", () => {
+    const alerts = dashboardAlerts({
+      systemLog: [],
+      messages: [],
+      github: null,
+      ai: { ...ai, available: false, reason: "limit" },
+    });
+    expect(alerts).toMatchObject([
+      { id: "ai-resting", tone: "fail", page: "dashboard", tab: "ai" },
+    ]);
+    expect(alerts[0].text).toContain("daily question limit reached");
+  });
+
+  it("is quiet while the guide answers", () => {
+    const alerts = dashboardAlerts({
+      systemLog: [],
+      messages: [],
+      github: null,
+      ai: { ...ai, questions: 10, available: true, reason: null },
+    });
+    expect(alerts).toEqual([]);
+  });
+});
+
 describe("latestFinished", () => {
   it("skips runs still going and other branches", () => {
     const wanted = run({ branch: "main" });

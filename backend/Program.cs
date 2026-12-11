@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using PortfolioApi.Data;
 using PortfolioApi.Health;
+using PortfolioApi.Services.AiUsage;
 using PortfolioApi.Services.Diagnostics;
 using PortfolioApi.Services.Knowledge;
 using PortfolioApi.Services.Gemini;
@@ -184,7 +185,12 @@ builder.Services.AddCors(options =>
 // --- AI guide (RAG): Gemini client, knowledge rebuilds in the background, retrieval ---
 builder.Services.Configure<GeminiOptions>(builder.Configuration.GetSection(GeminiOptions.Section));
 builder.Services.Configure<KnowledgeOptions>(builder.Configuration.GetSection(KnowledgeOptions.Section));
-builder.Services.AddHttpClient<IGeminiClient, GeminiClient>(client => client.Timeout = TimeSpan.FromSeconds(60));
+builder.Services.AddHttpClient<GeminiClient>(client => client.Timeout = TimeSpan.FromSeconds(60));
+// Every Gemini call is counted (AiUsage table), which also decides when the AI guide rests.
+builder.Services.Configure<AiOptions>(builder.Configuration.GetSection(AiOptions.Section));
+builder.Services.AddSingleton<AiUsageRecorder>();
+builder.Services.AddScoped<IGeminiClient>(services => new CountingGeminiClient(
+    services.GetRequiredService<GeminiClient>(), services.GetRequiredService<AiUsageRecorder>()));
 builder.Services.AddScoped<KnowledgeIndexer>();
 builder.Services.AddScoped<KnowledgeRetriever>();
 builder.Services.AddHostedService<KnowledgeIndexWorker>();

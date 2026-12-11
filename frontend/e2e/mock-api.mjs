@@ -194,6 +194,14 @@ createServer((req, res) => {
     return res.end();
   }
 
+  // The AI guide is answering (a test can say otherwise with page.route).
+  if (req.method === "GET" && path === "/api/ask/status") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    return res.end(
+      JSON.stringify({ available: true, resetsAt: new Date(Date.now() + 3_600_000).toISOString() })
+    );
+  }
+
   // Browser error reports (lib/reportError.ts): accepted and dropped.
   if (req.method === "POST" && path === "/api/client-errors") return res.writeHead(202).end();
 

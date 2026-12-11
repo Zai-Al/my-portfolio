@@ -6,6 +6,7 @@ import { useRef, type KeyboardEvent } from "react";
 import { DASHBOARD_TABS, type AdminPageId, type DashboardTabId } from "../_lib/adminPages";
 import type { DashboardAlert } from "../_lib/dashboardAlerts";
 import AiKnowledgePanel from "./AiKnowledgePanel";
+import AiUsagePanel from "./AiUsagePanel";
 import ApiCheckPanel from "./ApiCheckPanel";
 import GitHubPanel from "./GitHubPanel";
 import LiveChecks from "./LiveChecks";
@@ -109,7 +110,12 @@ export default function DashboardPage({
         className="mt-8 space-y-14"
       >
         {tab === "overview" && <OverviewTab token={token} alerts={alerts} onOpen={onOpen} />}
-        {tab === "ai" && <AiKnowledgePanel token={token} />}
+        {tab === "ai" && (
+          <>
+            <AiUsagePanel token={token} />
+            <AiKnowledgePanel token={token} />
+          </>
+        )}
         {tab === "visitors" && <VisitorsPanel token={token} />}
         {tab === "health" && (
           <>

@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { localePath } from "@/i18n/routing";
 import { MAX_QUESTION_LENGTH } from "@/lib/api/ask";
+import { formatResetTime, useAiGuideStatus } from "@/lib/aiGuideStatus";
 import { openAiGuide } from "@/lib/aiGuide";
 import { projectPath } from "@/lib/site";
 import TerminalLife, { LIFE_MS } from "@/components/sections/TerminalLife";
@@ -257,10 +258,16 @@ export default function Terminal({ className = "w-full max-w-2xl", ...data }: Te
   const draft = useRef("");
   // The listed commands plus `open <slug>` for each project, for Tab and "did you mean".
   const commands = [...COMMANDS, ...data.projects.map((p) => `open ${p.slug}`)];
+  // The AI guide resting (today's free quota used up) shows as the terminal's last line, before
+  // anyone types, and questions aren't handed over until it's back.
+  const guide = useAiGuideStatus(true);
+  const restingLine = guide.resting
+    ? t("resting", { time: formatResetTime(guide.resetsAt, locale) })
+    : null;
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
-  }, [lines]);
+  }, [lines, restingLine]);
 
   function appendLine(line: Line) {
     setLines((prev) => [...prev, line]);
@@ -358,6 +365,8 @@ export default function Terminal({ className = "w-full max-w-2xl", ...data }: Te
 
     // Anything else is a question: hand it to the AI guide panel, so there's one AI and
     // one conversation (follow-ups and source links work there).
+    // Resting: the notice stays the last line, right under the question.
+    if (restingLine) return;
     openAiGuide(cmd);
     appendLine({ type: "ai", text: t("asking") });
   }
@@ -431,6 +440,11 @@ export default function Terminal({ className = "w-full max-w-2xl", ...data }: Te
               {line.type === "input" ? `> ${line.text}` : line.text}
             </div>
           )
+        )}
+        {restingLine && (
+          <div dir="auto" role="status" className="whitespace-pre-wrap text-amber-300">
+            {restingLine}
+          </div>
         )}
       </div>
 

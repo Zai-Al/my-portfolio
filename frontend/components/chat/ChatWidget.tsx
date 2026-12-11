@@ -9,6 +9,7 @@ import { localePath } from "@/i18n/routing";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { FaPaperPlane, FaRobot } from "react-icons/fa";
 import {
+  AiRestingError,
   MAX_QUESTION_LENGTH,
   askErrorMessage,
   streamAsk,
@@ -16,6 +17,7 @@ import {
   type AskTurn,
 } from "@/lib/api/ask";
 import { AI_GUIDE_EVENT, type AiGuideRequest } from "@/lib/aiGuide";
+import { formatResetTime, markAiResting, useAiGuideStatus } from "@/lib/aiGuideStatus";
 import { projectPath, slugFromHash } from "@/lib/site";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { FLOATING_WIDTH } from "@/components/ui/cardStyles";
@@ -67,6 +69,10 @@ export default function ChatWidget({ ownerName, suggestions, projectQuestion }: 
   const t = useTranslations("chat");
   const locale = useLocale();
   const homePath = localePath(locale, "/");
+  // Resting (today's free quota is used up): asked when the chat first opens, so it says so
+  // before anyone types.
+  const guide = useAiGuideStatus(open);
+  const restingUntil = guide.resting ? formatResetTime(guide.resetsAt, locale) : null;
 
   const firstName = ownerName?.trim().split(/\s+/)[0] || null;
   const title = firstName ? t("askAbout", { name: firstName }) : t("askGuide");
@@ -103,7 +109,7 @@ export default function ChatWidget({ ownerName, suggestions, projectQuestion }: 
 
   async function ask(raw: string) {
     const question = raw.trim().slice(0, MAX_QUESTION_LENGTH);
-    if (!question || busy) return;
+    if (!question || busy || guide.resting) return;
     track("ai-question");
 
     const history: AskTurn[] = messages
@@ -131,6 +137,12 @@ export default function ChatWidget({ ownerName, suggestions, projectQuestion }: 
       update(botId, { text: answer || t("noAnswer"), sources });
     } catch (err) {
       if (controller.signal.aborted) return;
+      if (err instanceof AiRestingError) {
+        // The resting notice below says it (with the time); no error bubble as well.
+        markAiResting(err.resetsAt);
+        setMessages((prev) => prev.filter((m) => m.id !== botId));
+        return;
+      }
       const message = askErrorMessage(err, {
         rateLimited: t("rateLimited"),
         tooLong: (max) => t("tooLong", { max }),
@@ -248,7 +260,7 @@ export default function ChatWidget({ ownerName, suggestions, projectQuestion }: 
                 </p>
               </Bot>
 
-              {messages.length === 0 && suggestions.length > 0 && (
+              {messages.length === 0 && suggestions.length > 0 && !restingUntil && (
                 <div className="flex flex-wrap gap-2 ps-9">
                   {suggestions.map((q) => (
                     <button
@@ -308,6 +320,24 @@ export default function ChatWidget({ ownerName, suggestions, projectQuestion }: 
                   </Bot>
                 )
               )}
+
+              {restingUntil && (
+                <Bot>
+                  <p dir="auto" className="leading-relaxed text-amber-300">
+                    {t("resting", { time: restingUntil })}
+                  </p>
+                  <a
+                    href={sourceHref("#contact")}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      goTo("#contact");
+                    }}
+                    className="mt-2 inline-block rounded border border-accent/40 px-2 py-0.5 text-[11px] text-accent transition-colors hover:border-accent"
+                  >
+                    ↗ {t("goToContact")}
+                  </a>
+                </Bot>
+              )}
             </div>
 
             <form
@@ -326,7 +356,14 @@ export default function ChatWidget({ ownerName, suggestions, projectQuestion }: 
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   maxLength={MAX_QUESTION_LENGTH}
-                  placeholder={busy ? t("answering") : t("placeholder")}
+                  disabled={!!restingUntil}
+                  placeholder={
+                    restingUntil
+                      ? t("restingPlaceholder", { time: restingUntil })
+                      : busy
+                        ? t("answering")
+                        : t("placeholder")
+                  }
                   aria-label={t("yourQuestion")}
                   dir="auto"
                   autoComplete="off"
@@ -335,7 +372,7 @@ export default function ChatWidget({ ownerName, suggestions, projectQuestion }: 
               </div>
               <button
                 type="submit"
-                disabled={busy || !input.trim()}
+                disabled={busy || !input.trim() || !!restingUntil}
                 aria-label={t("send")}
                 className="rounded-md border border-accent/60 p-2.5 text-accent transition-colors hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-40"
               >

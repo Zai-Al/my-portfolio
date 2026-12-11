@@ -29,3 +29,11 @@ export function formatDuration(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
   return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
 }
+
+/** Time left until something, to the minute: "5 h 12 m", "12 m", "under a minute". */
+export function formatTimeLeft(ms: number): string {
+  const minutes = Math.floor(Math.max(0, ms) / 60_000);
+  if (minutes < 1) return "under a minute";
+  const h = Math.floor(minutes / 60);
+  return h > 0 ? `${h} h ${minutes % 60} m` : `${minutes} m`;
+}

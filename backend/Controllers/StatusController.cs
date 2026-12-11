@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using PortfolioApi.Data;
+using PortfolioApi.Services.AiUsage;
 using PortfolioApi.Services.Diagnostics;
 
 namespace PortfolioApi.Controllers;
@@ -71,7 +72,9 @@ public class StatusController : ControllerBase
         CheckOutcome outcome;
         try
         {
-            outcome = await check.RunAsync(timeout.Token);
+            // Its Gemini calls count as checks, not as visitors' questions or searches.
+            using (AiUsageScope.Begin(AiUsageKind.StatusCheck))
+                outcome = await check.RunAsync(timeout.Token);
         }
         catch (OperationCanceledException) when (!HttpContext.RequestAborted.IsCancellationRequested)
         {

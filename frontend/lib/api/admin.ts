@@ -157,6 +157,30 @@ export const getVisitorSummary = (token: string, days: VisitorRange, fresh = fal
     { token, init: { cache: "no-store" } }
   );
 
+/** Is the AI guide answering? reason: "limit" = our daily limit, "quota" = Gemini said it's used up. */
+export type AiGuideStatus = {
+  available: boolean;
+  resetsAt: string;
+  reason: "limit" | "quota" | null;
+  questions: number;
+  limit: number | null;
+};
+
+export type AiUsageKind = "question" | "translation" | "search" | "index" | "status-check";
+
+/** The Dashboard's AI guide tab (GET /api/status/ai-usage): the API counts its own Gemini calls. */
+export type AiUsageSummary = {
+  status: AiGuideStatus;
+  /** Gemini's quota day (Pacific time), e.g. "2026-12-11". */
+  today: string;
+  kinds: { kind: AiUsageKind; calls: number; answered: number; quotaHits: number; busy: number }[];
+  /** Visitor questions per day, the last 30 days, oldest first. */
+  days: { day: string; answered: number; quotaHits: number; busy: number; failed: number }[];
+};
+
+export const getAiUsage = (token: string) =>
+  request<AiUsageSummary>("/api/status/ai-usage", { token, init: { cache: "no-store" } });
+
 /** The AI guide's knowledge (GET /api/knowledge/status). */
 export type KnowledgeStatus = {
   state: "idle" | "queued" | "running";

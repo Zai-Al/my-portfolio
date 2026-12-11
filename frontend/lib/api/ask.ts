@@ -21,10 +21,31 @@ type StreamEvent =
   | { type: "error"; message: string };
 
 /**
+ * The AI guide is resting (today's free quota, or the site's own daily limit, is used up)
+ * until `resetsAt` (an ISO time; Gemini's quota resets at midnight Pacific time).
+ */
+export class AiRestingError extends ApiError {
+  constructor(
+    message: string,
+    public resetsAt: string
+  ) {
+    super(503, message ? [message] : [], "The AI guide is resting");
+  }
+}
+
+/** Is the AI guide answering today? (GET /api/ask/status: no numbers, only yes/no and the reset.) */
+export async function getAskStatus(): Promise<{ available: boolean; resetsAt: string }> {
+  const res = await fetch(`${API_URL}/api/ask/status`, { cache: "no-store" });
+  if (!res.ok) throw new ApiError(res.status, [], `GET /api/ask/status failed: ${res.status}`);
+  return res.json();
+}
+
+/**
  * Asks a question. `onText` is called with the answer so far each time more arrives.
  * `locale` is the page's language: the AI answers in the question's language and falls back
  * to this one; the backend's error messages come in it too.
- * Throws ApiError: 400 too long, 429 rate limited, 503 AI unavailable (details[0] says why).
+ * Throws ApiError: 400 too long, 429 rate limited, 503 AI unavailable (details[0] says why);
+ * AiRestingError when the 503 is the day's quota (or limit) being used up.
  */
 export async function streamAsk(
   question: string,
@@ -40,12 +61,15 @@ export async function streamAsk(
     signal,
   });
   if (!res.ok || !res.body) {
-    let message: string | undefined;
+    let body: { message?: string; reason?: string; resetsAt?: string } | undefined;
     try {
-      message = (await res.json())?.message;
+      body = await res.json();
     } catch {
       // no JSON body
     }
+    const message = body?.message;
+    if (res.status === 503 && body?.reason === "resting" && body.resetsAt)
+      throw new AiRestingError(message ?? "", body.resetsAt);
     throw new ApiError(res.status, message ? [message] : [], `POST /api/ask failed: ${res.status}`);
   }
 

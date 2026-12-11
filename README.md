@@ -126,6 +126,8 @@ Every push and pull request runs:
 - **Frontend:** ESLint, a Prettier check, unit tests (Vitest: terminal matching, dates, Arabic text and that every UI string exists in both languages), and a type-checked production build
 - **Smoke tests:** Playwright opens the built site in Chromium, against a mock API with fake content (no database, no AI), and checks the home page, terminal commands, the Arabic right-to-left layout, the AI guide and the project popup, plus an axe accessibility scan
 
+A separate **live API check** (`api-check.yml`) runs a Postman collection with Newman against the deployed API and site: once a day, by hand, and after each release once Render runs the new commit. It checks every public read (shape and Arabic fields), that no admin endpoint answers without a token, CORS, the security headers, `robots.txt` and `sitemap.xml`, and keeps an HTML report. It never calls the AI guide or the contact form (`tests/api/`).
+
 `main` is protected and only moves forward to commits that passed CI. GitHub's CodeQL scans the code for security issues, and Dependabot keeps dependencies up to date.
 
 ## Versioning

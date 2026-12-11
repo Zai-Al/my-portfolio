@@ -1,0 +1,85 @@
+# Copyright (c) 2026 Zainab Alawi. All rights reserved.
+#
+# Live API check: Newman runs tests/api/portfolio.postman_collection.json against the deployed
+# API and site (read-only: public reads, admin endpoints without a token, CORS, security
+# headers, robots.txt, sitemap.xml). Never calls /api/ask, /api/contact or the email reveal.
+# Runs by hand, once a day, and after a push to main once Render runs the new commit.
+# The HTML report is kept as an artifact; the run summary lists any failures.
+
+name: API check
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 5 * * *" # 05:23 UTC every day
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-check
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Live API check (Newman)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Wait for the API
+        # Render's free API sleeps and takes ~1 minute to wake. After a push to main, also wait
+        # until /health names the pushed commit (X-App-Commit), so the checks test the new code.
+        env:
+          WANT_COMMIT: ${{ github.event_name == 'push' && github.sha || '' }}
+        run: |
+          api=$(jq -r '.values[] | select(.key == "apiUrl") | .value' tests/api/live.postman_environment.json)
+          deadline=$((SECONDS + 20 * 60))
+          while :; do
+            headers=$(curl --silent --dump-header - --output /dev/null --max-time 90 "$api/health" | tr -d '\r' || true)
+            status=$(printf '%s\n' "$headers" | awk 'NR == 1 { print $2 }')
+            running=$(printf '%s\n' "$headers" | awk -F': ' 'tolower($1) == "x-app-commit" { print $2 }')
+            if [ "$status" = 200 ] && { [ -z "$WANT_COMMIT" ] || [ "$running" = "$WANT_COMMIT" ]; }; then
+              echo "API is up (commit ${running:-unknown})."
+              break
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::After 20 minutes the API answers ${status:-nothing} and runs ${running:-an unknown commit}, not ${WANT_COMMIT:-a healthy copy}. Check the deploy on Render."
+              exit 1
+            fi
+            echo "Waiting: status ${status:-none}, commit ${running:-unknown}."
+            sleep 20
+          done
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Install Newman
+        run: npm install --global --no-fund --no-audit newman@6.2.3 newman-reporter-htmlextra@1.23.1
+
+      - name: Run the checks
+        run: |
+          newman run tests/api/portfolio.postman_collection.json \
+            --environment tests/api/live.postman_environment.json \
+            --timeout-request 60000 \
+            --reporters cli,htmlextra,json \
+            --reporter-htmlextra-export newman/api-check.html \
+            --reporter-htmlextra-title "Portfolio live API check" \
+            --reporter-json-export newman/api-check.json
+
+      - name: Write the run summary
+        if: always()
+        run: node tests/api/summary.mjs newman/api-check.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the HTML report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: api-check-report
+          path: newman/api-check.html
+          if-no-files-found: ignore
+          retention-days: 14

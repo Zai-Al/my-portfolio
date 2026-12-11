@@ -40,7 +40,7 @@ public class StatusTests : IClassFixture<TestApiFactory>
         Assert.True(status.GetProperty("counts").TryGetProperty("openProblems", out _));
         Assert.True(status.GetProperty("counts").TryGetProperty("unreadMessages", out _));
         var ids = status.GetProperty("checks").EnumerateArray().Select(c => c.GetProperty("id").GetString());
-        Assert.Equal(["database", "gemini", "ai-search", "turnstile", "system-log"], ids);
+        Assert.Equal(["database", "gemini", "ai-search", "turnstile"], ids);
     }
 
     [Fact]
@@ -68,13 +68,12 @@ public class StatusTests : IClassFixture<TestApiFactory>
     }
 
     [Fact]
-    public async Task A_failed_check_and_the_test_warning_show_up_in_the_System_log()
+    public async Task A_failed_check_shows_up_in_the_System_log()
     {
         // Tests have no Gemini key, so the Gemini check fails and says why.
         var gemini = await Run("gemini");
         Assert.Equal("fail", gemini.GetProperty("status").GetString());
         Assert.Contains("API key", gemini.GetProperty("detail").GetString());
-        Assert.Equal("ok", (await Run("system-log")).GetProperty("status").GetString());
 
         // The writer saves in the background; give it a moment.
         string[] messages = [];
@@ -83,10 +82,8 @@ public class StatusTests : IClassFixture<TestApiFactory>
             await Task.Delay(100);
             var log = await Admin().GetFromJsonAsync<JsonElement>("/api/system-log");
             messages = log.EnumerateArray().Select(e => e.GetProperty("message").GetString()!).ToArray();
-            if (messages.Any(m => m.StartsWith("Status check gemini failed")) &&
-                messages.Any(m => m.StartsWith("Test warning from the Dashboard"))) break;
+            if (messages.Any(m => m.StartsWith("Status check gemini failed"))) break;
         }
         Assert.Contains(messages, m => m.StartsWith("Status check gemini failed"));
-        Assert.Contains(messages, m => m.StartsWith("Test warning from the Dashboard"));
     }
 }

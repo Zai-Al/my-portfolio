@@ -90,18 +90,3 @@ public sealed class TurnstileCheck(ITurnstileVerifier turnstile) : IDiagnosticCh
         _ => new(CheckStatus.Fail, "Couldn't reach Cloudflare."),
     };
 }
-
-/// <summary>Proves the System log pipeline end to end by logging a warning on purpose.</summary>
-public sealed class SystemLogCheck(ILogger<SystemLogCheck> logger) : IDiagnosticCheck
-{
-    public string Id => "system-log";
-    public string Name => "System log";
-    public string Description => "Writes a test warning on purpose. It should appear in the System log within a few seconds.";
-
-    public Task<CheckOutcome> RunAsync(CancellationToken ct)
-    {
-        logger.LogWarning("Test warning from the Dashboard (safe to delete)");
-        return Task.FromResult(new CheckOutcome(CheckStatus.Ok,
-            "Test warning sent: open the System log; it shows as a Warning from SystemLogCheck."));
-    }
-}

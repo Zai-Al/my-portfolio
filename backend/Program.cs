@@ -228,7 +228,6 @@ builder.Services.AddScoped<IDiagnosticCheck, DatabaseCheck>();
 builder.Services.AddScoped<IDiagnosticCheck, GeminiCheck>();
 builder.Services.AddScoped<IDiagnosticCheck, AiSearchCheck>();
 builder.Services.AddScoped<IDiagnosticCheck, TurnstileCheck>();
-builder.Services.AddScoped<IDiagnosticCheck, SystemLogCheck>();
 
 // --- Admin Dashboard, GitHub panel: CI runs, branches, release, open PRs (read only). ---
 builder.Services.AddMemoryCache();

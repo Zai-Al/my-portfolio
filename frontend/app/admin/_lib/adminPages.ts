@@ -30,7 +30,7 @@ export const ADMIN_PAGES: { id: AdminPageId; label: string; hint: string; Icon: 
   {
     id: "dashboard",
     label: "Dashboard",
-    hint: "Is everything working right now? The running version, a few counts, live checks of each service, and CI on GitHub.",
+    hint: "Is everything working right now? Alerts and counts first; the AI guide, visitors, live checks and GitHub each have a tab.",
     Icon: FaTachometerAlt,
   },
   {
@@ -66,7 +66,7 @@ export const ADMIN_PAGES: { id: AdminPageId; label: string; hint: string; Icon: 
   {
     id: "chatbot",
     label: "AI Chatbot",
-    hint: "The chatbot's guide answers and its AI knowledge.",
+    hint: "The chatbot's guide answers. Its AI knowledge (status and rebuild) is on the Dashboard's AI guide tab.",
     Icon: FaRobot,
   },
 
@@ -78,3 +78,33 @@ export const ADMIN_PAGES: { id: AdminPageId; label: string; hint: string; Icon: 
   },
   { id: "inbox", label: "Inbox", hint: "Messages sent through the contact form.", Icon: FaInbox },
 ];
+
+// --- Tabs inside the Dashboard; each loads its data only when opened ---
+export type DashboardTabId = "overview" | "ai" | "visitors" | "health" | "github";
+
+export const DASHBOARD_TABS: { id: DashboardTabId; label: string }[] = [
+  { id: "overview", label: "Overview" },
+  { id: "ai", label: "AI guide" },
+  { id: "visitors", label: "Visitors" },
+  { id: "health", label: "Health" },
+  { id: "github", label: "GitHub" },
+];
+
+/** Where the admin is: a page, and for the Dashboard also its tab. */
+export type AdminLocation = { page: AdminPageId; tab: DashboardTabId };
+
+const isAdminPage = (v: string): v is AdminPageId => ADMIN_PAGES.some((p) => p.id === v);
+const isDashboardTab = (v: string): v is DashboardTabId => DASHBOARD_TABS.some((t) => t.id === v);
+
+/** "#dashboard/health" → Dashboard, Health tab. Unknown parts fall back to the first page or tab. */
+export function parseAdminHash(hash: string): AdminLocation {
+  const [page = "", tab = ""] = hash.replace(/^#/, "").split("/");
+  return {
+    page: isAdminPage(page) ? page : ADMIN_PAGES[0].id,
+    tab: isDashboardTab(tab) ? tab : DASHBOARD_TABS[0].id,
+  };
+}
+
+/** The hash for a location: "#dashboard/health", or just "#skills" for other pages. */
+export const adminHash = ({ page, tab }: AdminLocation) =>
+  page === "dashboard" ? `#${page}/${tab}` : `#${page}`;

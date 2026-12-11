@@ -2,222 +2,123 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { getStatus, runStatusCheck, type ApiStatus, type CheckResult } from "@/lib/api/admin";
-import { formatDateTime } from "@/lib/format";
-import { commitUrl } from "@/lib/site";
-import type { AdminPageId } from "../_lib/adminPages";
-import { describeError } from "../_lib/describeError";
+import { useRef, type KeyboardEvent } from "react";
+import { DASHBOARD_TABS, type AdminPageId, type DashboardTabId } from "../_lib/adminPages";
+import type { DashboardAlert } from "../_lib/dashboardAlerts";
+import AiKnowledgePanel from "./AiKnowledgePanel";
+import ApiCheckPanel from "./ApiCheckPanel";
 import GitHubPanel from "./GitHubPanel";
-import StatTile from "./StatTile";
+import LiveChecks from "./LiveChecks";
+import OverviewTab from "./OverviewTab";
 import VisitorsPanel from "./VisitorsPanel";
 
-// This site's own build (Vercel exposes these to the browser at build time; a local build has none).
-const SITE_COMMIT = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA;
-const REPO = {
-  VERCEL_GIT_PROVIDER: process.env.NEXT_PUBLIC_VERCEL_GIT_PROVIDER,
-  VERCEL_GIT_REPO_OWNER: process.env.NEXT_PUBLIC_VERCEL_GIT_REPO_OWNER,
-  VERCEL_GIT_REPO_SLUG: process.env.NEXT_PUBLIC_VERCEL_GIT_REPO_SLUG,
-};
-
-const RESULT_STYLE: Record<CheckResult["status"], { mark: string; className: string }> = {
-  ok: { mark: "✓ ok", className: "border-accent/50 text-accent" },
-  warn: { mark: "! warn", className: "border-yellow-500/50 text-yellow-300" },
-  fail: { mark: "✗ fail", className: "border-red-500/50 text-red-400" },
-};
-
-/** "c5b3a5e…" linked to GitHub when the repo is known; "local build" / "unknown" otherwise. */
-function Commit({ sha, fallback }: { sha: string | null | undefined; fallback: string }) {
-  if (!sha) return <span className="text-gray-500">{fallback}</span>;
-  const url = commitUrl(sha, REPO);
-  const short = sha.slice(0, 7);
-  return url ? (
-    <a href={url} target="_blank" rel="noreferrer" className="text-accent hover:underline">
-      {short}
-    </a>
-  ) : (
-    <span>{short}</span>
-  );
-}
-
 /**
- * Is everything working right now? Which version runs where, a few counts from our own
- * database, and one button per service the site depends on. A failed check is also written
- * to the System log, so it is on record even after this page is closed.
+ * Is everything working right now? One tab per question, kept in the URL (#dashboard/health).
+ * Only the open tab is rendered, so each tab asks for its data only when it is opened.
  */
 export default function DashboardPage({
   token,
+  tab,
+  alerts,
   onOpen,
   onChecked,
 }: {
   token: string;
-  onOpen: (page: AdminPageId) => void;
-  /** After checks ran: the System log may have new rows. */
+  tab: DashboardTabId;
+  alerts: DashboardAlert[];
+  onOpen: (page: AdminPageId, tab?: DashboardTabId) => void;
+  /** After live checks ran: the System log may have new rows. */
   onChecked: () => void;
 }) {
-  const [status, setStatus] = useState<ApiStatus | null>(null);
-  const [results, setResults] = useState<Record<string, CheckResult>>({});
-  const [running, setRunning] = useState<string[]>([]);
-  const [error, setError] = useState("");
+  const tabRefs = useRef<Partial<Record<DashboardTabId, HTMLButtonElement | null>>>({});
 
-  const load = useCallback(async () => {
-    try {
-      setStatus(await getStatus(token));
-      setError("");
-    } catch (e) {
-      setError(describeError(e));
-    }
-  }, [token]);
-
-  // First load (callbacks, not the effect body, set the state).
-  useEffect(() => {
-    let cancelled = false;
-    getStatus(token)
-      .then((s) => !cancelled && setStatus(s))
-      .catch((e) => !cancelled && setError(describeError(e)));
-    return () => {
-      cancelled = true;
-    };
-  }, [token]);
-
-  async function runOne(id: string) {
-    setRunning((r) => [...r, id]);
-    try {
-      const result = await runStatusCheck(token, id);
-      setResults((r) => ({ ...r, [id]: result }));
-    } catch (e) {
-      setError(describeError(e));
-    } finally {
-      setRunning((r) => r.filter((x) => x !== id));
-    }
+  // Arrow keys move between tabs (WAI-ARIA tabs pattern); Home / End jump to the ends.
+  function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    const i = DASHBOARD_TABS.findIndex((t) => t.id === tab);
+    const last = DASHBOARD_TABS.length - 1;
+    const next =
+      e.key === "ArrowRight"
+        ? i === last
+          ? 0
+          : i + 1
+        : e.key === "ArrowLeft"
+          ? i === 0
+            ? last
+            : i - 1
+          : e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? last
+              : null;
+    if (next === null) return;
+    e.preventDefault();
+    const id = DASHBOARD_TABS[next].id;
+    onOpen("dashboard", id);
+    tabRefs.current[id]?.focus();
   }
 
-  // One after another, so each result appears as it comes in and the rate limit isn't hit at once.
-  async function run(ids: string[]) {
-    for (const id of ids) await runOne(id);
-    await load(); // counts may have changed (a failure adds a System log row)
-    onChecked();
-  }
-
-  const busy = running.length > 0;
+  const failing = alerts.filter((a) => a.tone === "fail").length;
 
   return (
-    <section className="space-y-10">
-      {error && (
-        <p role="alert" className="font-mono text-sm text-red-400">
-          {error}
-        </p>
-      )}
+    <section>
+      <div
+        role="tablist"
+        aria-label="Dashboard"
+        onKeyDown={onKeyDown}
+        className="-mx-1 flex gap-1 overflow-x-auto border-b border-border px-1"
+      >
+        {DASHBOARD_TABS.map(({ id, label }) => {
+          const active = id === tab;
+          return (
+            <button
+              key={id}
+              ref={(el) => {
+                tabRefs.current[id] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`dashboard-tab-${id}`}
+              aria-selected={active}
+              aria-controls="dashboard-panel"
+              tabIndex={active ? 0 : -1}
+              onClick={() => onOpen("dashboard", id)}
+              className={`-mb-px flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2 font-mono text-sm transition-colors ${
+                active
+                  ? "border-accent text-accent"
+                  : "border-transparent text-gray-400 hover:text-gray-200"
+              }`}
+            >
+              {label}
+              {id === "overview" && failing > 0 && (
+                <span
+                  className="rounded-full bg-red-500/80 px-1.5 text-xs font-semibold text-white"
+                  aria-label={`${failing} alert${failing === 1 ? "" : "s"}`}
+                >
+                  {failing}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
 
-      {!status && !error && <p className="font-mono text-sm text-gray-500">loading…</p>}
-
-      {status && (
-        <>
-          <div>
-            <h2 className="font-display text-xl font-semibold">Running now</h2>
-            <dl className="mt-3 grid gap-x-6 gap-y-1 rounded border border-border bg-panel/40 px-4 py-3 font-mono text-xs text-gray-300 sm:grid-cols-[auto_1fr]">
-              <dt className="text-gray-500">api</dt>
-              <dd>
-                {status.origin} · <Commit sha={status.commit} fallback="no commit (local)" /> · up
-                since {formatDateTime(status.startedAt)}
-              </dd>
-              <dt className="text-gray-500">site</dt>
-              <dd>
-                <Commit sha={SITE_COMMIT} fallback="local build" />
-              </dd>
-            </dl>
-          </div>
-
-          <div>
-            <h2 className="font-display text-xl font-semibold">At a glance</h2>
-            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <StatTile
-                label="open problems"
-                value={status.counts.openProblems}
-                onOpen={() => onOpen("system-log")}
-              />
-              <StatTile
-                label="Gemini warnings (open)"
-                value={status.counts.openGeminiProblems}
-                onOpen={() => onOpen("system-log")}
-              />
-              <StatTile
-                label="messages, last 7 days"
-                value={status.counts.messagesLast7Days}
-                onOpen={() => onOpen("inbox")}
-              />
-              <StatTile
-                label="unread messages"
-                value={status.counts.unreadMessages}
-                onOpen={() => onOpen("inbox")}
-              />
-            </div>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="font-display text-xl font-semibold">Live checks</h2>
-              <button
-                type="button"
-                onClick={() => run(status.checks.map((c) => c.id))}
-                disabled={busy}
-                className="rounded border border-accent px-3 py-1 font-mono text-xs text-accent hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {busy ? "running…" : "run all"}
-              </button>
-            </div>
-            <p className="mt-1 text-sm text-gray-400">
-              Each check talks to the real service now. Failures also go to the System log.
-            </p>
-
-            <ul className="mt-3 space-y-2">
-              {status.checks.map((check) => {
-                const result = results[check.id];
-                const isRunning = running.includes(check.id);
-                return (
-                  <li key={check.id} className="rounded border border-border p-3 font-mono text-sm">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0 flex-1">
-                        <p className="flex flex-wrap items-center gap-2">
-                          <span className="text-gray-100">{check.name}</span>
-                          {result && !isRunning && (
-                            <span
-                              className={`rounded border px-1.5 py-0.5 text-xs ${RESULT_STYLE[result.status].className}`}
-                            >
-                              {RESULT_STYLE[result.status].mark}
-                            </span>
-                          )}
-                        </p>
-                        <p className="mt-1 text-xs text-gray-500">{check.description}</p>
-                        {result && !isRunning && (
-                          <p className="mt-2 text-xs text-gray-300" aria-live="polite">
-                            {result.detail}{" "}
-                            <span className="text-gray-500">
-                              ({result.ms} ms · {formatDateTime(result.checkedAt)})
-                            </span>
-                          </p>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => run([check.id])}
-                        disabled={busy}
-                        className="shrink-0 rounded border border-border px-2 py-1 text-xs text-gray-300 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        {isRunning ? "running…" : "run"}
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-
-          <VisitorsPanel token={token} />
-
-          <GitHubPanel token={token} />
-        </>
-      )}
+      <div
+        role="tabpanel"
+        id="dashboard-panel"
+        aria-labelledby={`dashboard-tab-${tab}`}
+        className="mt-8 space-y-14"
+      >
+        {tab === "overview" && <OverviewTab token={token} alerts={alerts} onOpen={onOpen} />}
+        {tab === "ai" && <AiKnowledgePanel token={token} />}
+        {tab === "visitors" && <VisitorsPanel token={token} />}
+        {tab === "health" && (
+          <>
+            <LiveChecks token={token} onChecked={onChecked} />
+            <ApiCheckPanel token={token} />
+          </>
+        )}
+        {tab === "github" && <GitHubPanel token={token} />}
+      </div>
     </section>
   );
 }

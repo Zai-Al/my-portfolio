@@ -10,11 +10,14 @@ export default function AdminNav({
   page,
   onSelect,
   unread,
+  alerts,
   onLogout,
 }: {
   page: AdminPageId;
   onSelect: (p: AdminPageId) => void;
   unread: number;
+  /** Dashboard alerts about something broken (open problems, a failed CI run or API check). */
+  alerts: number;
   onLogout: () => void;
 }) {
   const activeRef = useRef<HTMLButtonElement>(null);
@@ -60,6 +63,14 @@ export default function AdminNav({
                   >
                     <Icon aria-hidden="true" className="shrink-0" />
                     <span className="flex-1">{label}</span>
+                    {id === "dashboard" && alerts > 0 && (
+                      <span
+                        className="rounded-full bg-red-500/80 px-1.5 text-xs font-semibold text-white"
+                        aria-label={`${alerts} alert${alerts === 1 ? "" : "s"}`}
+                      >
+                        {alerts}
+                      </span>
+                    )}
                     {id === "inbox" && unread > 0 && (
                       <span
                         className="rounded-full bg-accent px-1.5 text-xs font-semibold text-void"

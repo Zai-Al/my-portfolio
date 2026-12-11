@@ -87,6 +87,8 @@ export type GitHubSummary = {
   repository: string;
   runs: WorkflowRun[];
   ciRuns: WorkflowRun[];
+  /** The live API check's latest runs (asked for on their own, newest first). */
+  apiCheckRuns: WorkflowRun[];
   branches: { developmentAheadBy: number; developmentBehindBy: number } | null;
   release: { tag: string; name: string; publishedAt: string; url: string } | null;
   pullRequests: {

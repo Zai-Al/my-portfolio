@@ -26,7 +26,7 @@ public record BranchState(int DevelopmentAheadBy, int DevelopmentBehindBy);
 public record LatestRelease(string Tag, string Name, DateTime PublishedAt, string Url);
 public record OpenPullRequest(int Number, string Title, string Author, DateTime OpenedAt, string Checks, string Url);
 public record GitHubSummary(string Repository, IReadOnlyList<WorkflowRun> Runs, IReadOnlyList<WorkflowRun> CiRuns,
-    BranchState? Branches, LatestRelease? Release, IReadOnlyList<OpenPullRequest> PullRequests, DateTime FetchedAt);
+    IReadOnlyList<WorkflowRun> ApiCheckRuns, BranchState? Branches, LatestRelease? Release, IReadOnlyList<OpenPullRequest> PullRequests, DateTime FetchedAt);
 public record FailedStep(string Job, string Step);
 
 /// <summary>GitHub didn't answer usefully (down, rate limit, bad token). The message is for the admin.</summary>
@@ -43,6 +43,8 @@ public class GitHubStatus
     public static readonly TimeSpan CacheFor = TimeSpan.FromMinutes(1);
     /// <summary>The CI workflow's file, for the chart of its recent runs.</summary>
     public const string CiWorkflowFile = "ci.yml";
+    /// <summary>The live API check's workflow, asked for on its own: a busy CI day pushes it out of the latest runs.</summary>
+    public const string ApiCheckWorkflowFile = "api-check.yml";
 
     private readonly HttpClient _http;
     private readonly IMemoryCache _cache;
@@ -90,10 +92,11 @@ public class GitHubStatus
         // Independent calls, side by side.
         var runs = GetAsync<RunsResponse>("actions/runs?per_page=15", ct);
         var ciRuns = GetAsync<RunsResponse>($"actions/workflows/{CiWorkflowFile}/runs?per_page=20", ct);
+        var apiCheckRuns = GetAsync<RunsResponse>($"actions/workflows/{ApiCheckWorkflowFile}/runs?per_page=5", ct);
         var compare = GetAsync<CompareResponse>("compare/main...development", ct);
         var release = GetAsync<ReleaseResponse>("releases/latest", ct);
         var pulls = LoadPullRequestsAsync(ct); // its checks start as soon as the PR list is in
-        await Task.WhenAll(runs, ciRuns, compare, release, pulls);
+        await Task.WhenAll(runs, ciRuns, apiCheckRuns, compare, release, pulls);
 
         var c = await compare;
         var r = await release;
@@ -101,6 +104,7 @@ public class GitHubStatus
             _repository!,
             ((await runs)?.WorkflowRuns ?? []).Select(ToRun).ToList(),
             ((await ciRuns)?.WorkflowRuns ?? []).Select(ToRun).ToList(),
+            ((await apiCheckRuns)?.WorkflowRuns ?? []).Select(ToRun).ToList(),
             c is null ? null : new BranchState(c.AheadBy, c.BehindBy),
             r is null ? null : new LatestRelease(r.TagName, r.Name ?? r.TagName, r.PublishedAt, r.HtmlUrl),
             await pulls,

@@ -51,10 +51,18 @@ public class GitHubStatusTests : IClassFixture<TestApiFactory>
            "run_started_at":null,"updated_at":"2026-11-29T09:00:10Z","html_url":"https://github.com/example/site/actions/runs/1"}]}
         """;
 
+    private const string ApiCheckRuns = """
+        {"workflow_runs":[
+          {"id":3,"name":"API check","head_branch":"main","display_title":"API check","event":"schedule",
+           "status":"completed","conclusion":"success","created_at":"2026-11-29T05:23:00Z",
+           "run_started_at":"2026-11-29T05:23:00Z","updated_at":"2026-11-29T05:24:00Z","html_url":"https://github.com/example/site/actions/runs/3"}]}
+        """;
+
     private static Dictionary<string, (HttpStatusCode, string)> Healthy() => new()
     {
         ["actions/runs?per_page=15"] = (HttpStatusCode.OK, Runs),
         ["actions/workflows/ci.yml/runs?per_page=20"] = (HttpStatusCode.OK, Runs),
+        ["actions/workflows/api-check.yml/runs?per_page=5"] = (HttpStatusCode.OK, ApiCheckRuns),
         ["compare/main...development"] = (HttpStatusCode.OK, """{"ahead_by":3,"behind_by":0}"""),
         ["releases/latest"] = (HttpStatusCode.OK,
             """{"tag_name":"v1.2.3","name":"v1.2.3: things","published_at":"2026-11-28T08:00:00Z","html_url":"https://github.com/example/site/releases/tag/v1.2.3"}"""),
@@ -72,10 +80,23 @@ public class GitHubStatusTests : IClassFixture<TestApiFactory>
         var failed = summary.Runs[0];
         Assert.Equal(("CI", "failure", 270), (failed.Workflow, failed.Conclusion, failed.Seconds));
         Assert.Null(summary.Runs[1].Seconds); // still running: no duration yet
+        var apiCheck = Assert.Single(summary.ApiCheckRuns);
+        Assert.Equal(("API check", "success"), (apiCheck.Workflow, apiCheck.Conclusion));
         Assert.Equal(new BranchState(3, 0), summary.Branches);
         Assert.Equal("v1.2.3", summary.Release!.Tag);
         var pr = Assert.Single(summary.PullRequests);
         Assert.Equal((7, "failing"), (pr.Number, pr.Checks));
+    }
+
+    [Fact]
+    public async Task No_api_check_runs_yet_is_fine()
+    {
+        var replies = Healthy();
+        replies.Remove("actions/workflows/api-check.yml/runs?per_page=5"); // workflow not added yet: 404
+
+        var summary = await Status(new FakeGitHub(replies)).GetSummaryAsync(default);
+
+        Assert.Empty(summary.ApiCheckRuns);
     }
 
     [Fact]

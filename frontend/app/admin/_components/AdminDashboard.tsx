@@ -8,6 +8,7 @@ import { refreshPublicPages } from "@/lib/revalidate";
 import type { Certification, Education, Experience, Guide, Project } from "@/lib/types";
 import { useAdminData } from "../_hooks/useAdminData";
 import { useAdminPage } from "../_hooks/useAdminPage";
+import { useDashboardAlerts } from "../_hooks/useDashboardAlerts";
 import type { useServerWake } from "../_hooks/useServerWake";
 import { ADMIN_PAGES } from "../_lib/adminPages";
 import { describeError } from "../_lib/describeError";
@@ -26,7 +27,6 @@ import {
   certificationSearch,
 } from "../_lib/searchConfig";
 import AdminNav from "./AdminNav";
-import AiKnowledgePanel from "./AiKnowledgePanel";
 import CrudSection from "./CrudSection";
 import Inbox from "./Inbox";
 import DashboardPage from "./DashboardPage";
@@ -47,7 +47,13 @@ export default function AdminDashboard({
 }) {
   // Content loads once the API is awake; until then the page shows the wake-up notice.
   const data = useAdminData(token, server.status === "ready");
-  const [page, setPage] = useAdminPage();
+  const [{ page, tab }, setPage] = useAdminPage();
+  const alerts = useDashboardAlerts(
+    token,
+    server.status === "ready",
+    data.systemLog,
+    data.messages
+  );
   const [writeError, setWriteError] = useState("");
   const lastPublish = useRef(0);
 
@@ -87,12 +93,21 @@ export default function AdminDashboard({
 
   return (
     <div className="min-h-screen text-white md:flex">
-      <AdminNav page={page} onSelect={setPage} unread={unread} onLogout={onLogout} />
+      <AdminNav
+        page={page}
+        onSelect={setPage}
+        unread={unread}
+        alerts={alerts.filter((a) => a.tone === "fail").length}
+        onLogout={onLogout}
+      />
 
       <main className="min-w-0 flex-1 px-4 py-8 md:px-10 md:py-12">
         <div className="mx-auto max-w-4xl">
           <header>
-            <p className="font-mono text-xs text-accent">~/admin/{current.id}</p>
+            <p className="font-mono text-xs text-accent">
+              ~/admin/{current.id}
+              {page === "dashboard" && `/${tab}`}
+            </p>
             <h1 className="mt-3 font-display text-2xl font-bold md:text-3xl">{current.label}</h1>
             <p className="mt-3 text-sm text-gray-400">{current.hint}</p>
           </header>
@@ -187,22 +202,25 @@ export default function AdminDashboard({
               )}
 
               {page === "chatbot" && (
-                <>
-                  <CrudSection<Guide>
-                    {...crud}
-                    title="Chatbot guides"
-                    items={data.guides}
-                    basePath="/api/guides"
-                    fields={GUIDE_FIELDS}
-                    renderLabel={(g) => g.title}
-                    search={GUIDE_SEARCH}
-                  />
-                  <AiKnowledgePanel token={token} />
-                </>
+                <CrudSection<Guide>
+                  {...crud}
+                  title="Chatbot guides"
+                  items={data.guides}
+                  basePath="/api/guides"
+                  fields={GUIDE_FIELDS}
+                  renderLabel={(g) => g.title}
+                  search={GUIDE_SEARCH}
+                />
               )}
 
               {page === "dashboard" && (
-                <DashboardPage token={token} onOpen={setPage} onChecked={data.refresh} />
+                <DashboardPage
+                  token={token}
+                  tab={tab}
+                  alerts={alerts}
+                  onOpen={setPage}
+                  onChecked={data.refresh}
+                />
               )}
 
               {page === "inbox" && <Inbox {...crud} messages={data.messages} />}

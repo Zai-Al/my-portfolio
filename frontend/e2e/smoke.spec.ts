@@ -222,25 +222,36 @@ test("an error nothing caught is reported to the System log, once", async ({ pag
   page.on("request", (r) => {
     if (r.url().endsWith("/api/client-errors")) reports.push(r.postDataJSON());
   });
-  const sent = page.waitForRequest((r) => r.url().endsWith("/api/client-errors"));
-  // Thrown twice outside React: the same error is sent only once.
+  // The reporter starts listening once the page has hydrated, which can take a moment on a
+  // slow machine: keep throwing the same error until one report goes out. The page sends
+  // the same error only once, so the throws after that must not send anything.
+  await expect
+    .poll(
+      async () => {
+        await page.evaluate(() => {
+          setTimeout(() => {
+            throw new TypeError("e2e boom");
+          });
+        });
+        await page.waitForTimeout(250);
+        return reports.length;
+      },
+      { timeout: 15_000 }
+    )
+    .toBeGreaterThan(0);
   await page.evaluate(() => {
     setTimeout(() => {
       throw new TypeError("e2e boom");
     });
-    setTimeout(() => {
-      throw new TypeError("e2e boom");
-    });
   });
-  const body = (await sent).postDataJSON();
-  expect(body).toMatchObject({
+  await page.waitForTimeout(500);
+  expect(reports).toHaveLength(1);
+  expect(reports[0]).toMatchObject({
     kind: "unhandled",
     name: "TypeError",
     message: "e2e boom",
     path: "/",
   });
-  await page.waitForTimeout(300);
-  expect(reports).toHaveLength(1);
 });
 
 test("home page has no serious accessibility problems", async ({ page }) => {

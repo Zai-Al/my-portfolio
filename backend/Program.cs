@@ -257,6 +257,11 @@ app.Use((context, next) =>
         headers.XFrameOptions = "DENY";
         headers["Referrer-Policy"] = "no-referrer";
         headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
+        // /health also says which commit this copy runs, so the live API check
+        // (.github/workflows/api-check.yml) can wait until Render has switched to a new release.
+        // The repository is public: the commit is no secret.
+        if (appInfo.Commit is { } commit && context.Request.Path == "/health")
+            headers["X-App-Commit"] = commit;
         return Task.CompletedTask;
     });
     return next();

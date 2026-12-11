@@ -216,6 +216,33 @@ test("the SEO description is what search results and link previews get", async (
   );
 });
 
+test("an error nothing caught is reported to the System log, once", async ({ page }) => {
+  await page.goto("/");
+  const reports: unknown[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith("/api/client-errors")) reports.push(r.postDataJSON());
+  });
+  const sent = page.waitForRequest((r) => r.url().endsWith("/api/client-errors"));
+  // Thrown twice outside React: the same error is sent only once.
+  await page.evaluate(() => {
+    setTimeout(() => {
+      throw new TypeError("e2e boom");
+    });
+    setTimeout(() => {
+      throw new TypeError("e2e boom");
+    });
+  });
+  const body = (await sent).postDataJSON();
+  expect(body).toMatchObject({
+    kind: "unhandled",
+    name: "TypeError",
+    message: "e2e boom",
+    path: "/",
+  });
+  await page.waitForTimeout(300);
+  expect(reports).toHaveLength(1);
+});
+
 test("home page has no serious accessibility problems", async ({ page }) => {
   // Reduced motion: sections appear at once instead of fading in, so axe checks the final
   // colours, not text caught half-transparent mid-animation (a false contrast failure).

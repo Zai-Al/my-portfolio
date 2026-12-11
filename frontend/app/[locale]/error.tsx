@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import AuroraBackground from "@/components/layout/AuroraBackground";
 import TerminalMessage, { actionClass } from "@/components/layout/TerminalMessage";
 import { localePath } from "@/i18n/routing";
+import { reportError } from "@/lib/reportError";
 
 // Shown when a page crashes while rendering. Most often the free-tier API was asleep and
 // didn't answer in time, so "try again" (render the page again) usually fixes it.
@@ -22,6 +23,7 @@ export default function PageError({
 
   useEffect(() => {
     console.error(error); // shows in the browser console and Vercel's logs
+    reportError("render", error, error.digest); // and in the admin's System log
   }, [error]);
 
   return (

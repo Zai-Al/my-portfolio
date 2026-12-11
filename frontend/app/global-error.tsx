@@ -2,11 +2,21 @@
 
 "use client";
 
+import { useEffect } from "react";
+import { reportError } from "@/lib/reportError";
 import "./globals.css";
 
 // The last resort: the page layout itself crashed, so there are no translations or site
 // layout to lean on. Plain, in both languages, in the site's colours.
-export default function GlobalError({ reset }: { error: Error; reset: () => void }) {
+export default function GlobalError({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  useEffect(() => reportError("layout", error, error.digest), [error]);
+
   return (
     <html lang="en">
       <body className="flex min-h-screen items-center justify-center bg-void px-6 font-body text-white antialiased">

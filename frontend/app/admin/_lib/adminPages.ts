@@ -73,7 +73,7 @@ export const ADMIN_PAGES: { id: AdminPageId; label: string; hint: string; Icon: 
   {
     id: "system-log",
     label: "System log",
-    hint: "Problems the API logged (Gemini, Turnstile, crashes), one row per problem with how often it happened.",
+    hint: "Problems the API logged (Gemini, Turnstile, crashes) and errors in visitors' browsers (labelled site), one row per problem with how often it happened.",
     Icon: FaClipboardList,
   },
   { id: "inbox", label: "Inbox", hint: "Messages sent through the contact form.", Icon: FaInbox },

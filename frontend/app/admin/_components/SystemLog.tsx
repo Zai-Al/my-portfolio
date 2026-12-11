@@ -19,8 +19,11 @@ const LEVEL_STYLE: Record<SystemLogEntry["level"], string> = {
 /** "PortfolioApi.Services.Gemini.GeminiClient" → "GeminiClient" (the full name is in the tooltip). */
 const shortSource = (source: string) => source.split(".").at(-1) || source;
 
+/** Errors from visitors' browsers (lib/reportError.ts → ClientErrorsController). */
+const FRONTEND_SOURCE = "Frontend";
+
 /**
- * Problems the API logged, one row per distinct problem: how often and when it happened,
+ * Problems the API logged (and errors in visitors' browsers, labelled "site"), one row per distinct problem: how often and when it happened,
  * the latest message and its details. Mark one resolved (it reopens if it happens again),
  * delete it, or clear every resolved one. Resolved problems also go on their own after 30 days.
  */
@@ -108,9 +111,18 @@ export default function SystemLog({
                   <span className={`rounded border px-1.5 py-0.5 ${LEVEL_STYLE[e.level]}`}>
                     {e.level}
                   </span>
-                  <span title={e.source} className="text-gray-400">
-                    {shortSource(e.source)}
-                  </span>
+                  {e.source === FRONTEND_SOURCE ? (
+                    <span
+                      title="Happened in a visitor's browser (reported by the site)"
+                      className="rounded border border-sky-400/50 px-1.5 py-0.5 text-sky-300"
+                    >
+                      site
+                    </span>
+                  ) : (
+                    <span title={e.source} className="text-gray-400">
+                      {shortSource(e.source)}
+                    </span>
+                  )}
                   <span className="text-gray-400">
                     ×{e.count} · last {formatDateTime(e.lastSeen)}
                     {e.count > 1 && ` · first ${formatDateTime(e.firstSeen)}`}

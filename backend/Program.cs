@@ -97,7 +97,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.ForwardLimit = 1;
 });
 
-// --- Rate limits: the contact form, the AI chat and "Show email" are the only public writes ---
+// --- Rate limits: the contact form, the AI chat, "Show email" and browser error reports are the only public writes ---
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -153,6 +153,17 @@ builder.Services.AddRateLimiter(options =>
             _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 30,
+                Window = TimeSpan.FromMinutes(10),
+                QueueLimit = 0,
+            }));
+    // Browser error reports: a page sends at most 5 itself, so 10 per 10 minutes per visitor is
+    // plenty. ClientErrorsController adds an overall cap, so many visitors can't flood the log.
+    options.AddPolicy("client-errors", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
                 Window = TimeSpan.FromMinutes(10),
                 QueueLimit = 0,
             }));

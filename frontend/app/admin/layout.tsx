@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import AuroraBackground from "@/components/layout/AuroraBackground";
 import Monitoring from "@/components/layout/Monitoring";
+import ErrorReporter from "@/components/layout/ErrorReporter";
 import messages from "@/messages/en.json";
 import "../globals.css";
 import DarkReaderLock from "@/components/layout/DarkReaderLock";
@@ -35,6 +36,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
         </NextIntlClientProvider>
         <Monitoring />
+        <ErrorReporter />
       </body>
     </html>
   );

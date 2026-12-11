@@ -194,6 +194,9 @@ createServer((req, res) => {
     return res.end();
   }
 
+  // Browser error reports (lib/reportError.ts): accepted and dropped.
+  if (req.method === "POST" && path === "/api/client-errors") return res.writeHead(202).end();
+
   if (req.method === "GET" && path in routes) {
     res.writeHead(200, { "Content-Type": "application/json" });
     return res.end(JSON.stringify(routes[path]));

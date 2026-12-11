@@ -10,6 +10,7 @@ import { SITE_URL, siteDescription } from "@/lib/site";
 import { isRtl, localePath, routing } from "@/i18n/routing";
 import Monitoring from "@/components/layout/Monitoring";
 import GoatCounter from "@/components/layout/GoatCounter";
+import ErrorReporter from "@/components/layout/ErrorReporter";
 import LanguageSwitch from "@/components/layout/LanguageSwitch";
 import "../globals.css";
 import DarkReaderLock from "@/components/layout/DarkReaderLock";
@@ -70,6 +71,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
         </NextIntlClientProvider>
         <Monitoring />
         <GoatCounter />
+        <ErrorReporter />
       </body>
     </html>
   );

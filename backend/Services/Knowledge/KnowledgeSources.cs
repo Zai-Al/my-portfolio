@@ -98,7 +98,7 @@ public static class KnowledgeSources
                     .ToArray()))));
 
         foreach (var p in await db.Projects.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync(ct))
-            docs.Add(new(Project, p.Id, p.Title, $"#project-{p.Slug}", Lines(
+            docs.Add(new(Project, p.Id, p.Title, $"/projects/{Uri.EscapeDataString(p.Slug)}", Lines(
                 $"Project: {p.Title}",
                 Field("Context", p.Context),
                 Field("Year", p.Year),

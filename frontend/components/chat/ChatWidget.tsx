@@ -16,6 +16,7 @@ import {
   type AskTurn,
 } from "@/lib/api/ask";
 import { AI_GUIDE_EVENT, type AiGuideRequest } from "@/lib/aiGuide";
+import { projectPath, slugFromHash } from "@/lib/site";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { useSlowHint } from "@/lib/useSlowHint";
 import { track } from "@/lib/analytics";
@@ -135,24 +136,18 @@ export default function ChatWidget({ ownerName, suggestions }: ChatWidgetProps) 
     }
   }
 
-  // Source links: scroll to a section, or open a project's details popup. Other pages
-  // ("/playground") and the home page from elsewhere open in the current language.
-  const sourceHref = (anchor: string) =>
-    anchor.startsWith("#")
-      ? pathname === homePath
-        ? anchor
-        : `${homePath}${anchor}`
-      : localePath(locale, anchor);
+  // Source links: a project opens its own page; "#experience" and the like scroll to that
+  // section of the home page. Other pages ("/playground") open in the current language.
+  const sourceHref = (anchor: string) => {
+    const slug = slugFromHash(anchor); // answers indexed before v3.7.0 still say "#project-…"
+    if (slug) return projectPath(locale, slug);
+    if (!anchor.startsWith("#")) return localePath(locale, anchor);
+    return pathname === homePath ? anchor : `${homePath}${anchor}`;
+  };
   function goTo(anchor: string) {
     setOpen(false);
-    if (!anchor.startsWith("#") || pathname !== homePath) return router.push(sourceHref(anchor));
-
-    if (anchor.startsWith("#project-")) {
-      // ProjectsSection opens the project named in the hash.
-      history.replaceState(null, "", anchor);
-      window.dispatchEvent(new HashChangeEvent("hashchange"));
-      return;
-    }
+    const href = sourceHref(anchor);
+    if (!href.startsWith("#")) return router.push(href);
     document
       .getElementById(anchor.slice(1))
       ?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });

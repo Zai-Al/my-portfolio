@@ -16,7 +16,7 @@ function withoutLocale(pathname: string): string {
 
 /**
  * English ⇄ Arabic, top corner (top right in English, top left in Arabic). Opens the same
- * page in the other language and keeps the place on it (#projects, #project-<slug>…).
+ * page in the other language and keeps the place on it (#projects, #contact…).
  */
 export default function LanguageSwitch() {
   const t = useTranslations("language");

@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { localePath } from "@/i18n/routing";
 import { MAX_QUESTION_LENGTH } from "@/lib/api/ask";
 import { openAiGuide } from "@/lib/aiGuide";
+import { projectPath } from "@/lib/site";
 import TerminalLife, { LIFE_MS } from "@/components/sections/TerminalLife";
 import {
   COMMANDS,
@@ -165,10 +166,7 @@ function runCommand(
   if (open) {
     const project = findProject(open[1], ctx.projects);
     if (!project) return t("openUnknown", { name: open[1] });
-    // ProjectsSection opens "#project-<slug>"; nudge it if that hash is already set.
-    const hash = `#project-${encodeURIComponent(project.slug)}`;
-    if (window.location.hash === hash) window.dispatchEvent(new HashChangeEvent("hashchange"));
-    else window.location.hash = hash;
+    ctx.go(projectPath(ctx.locale, project.slug));
     return t("opening", { title: project.title });
   }
 

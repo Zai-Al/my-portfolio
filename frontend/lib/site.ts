@@ -67,6 +67,15 @@ export function projectPath(locale: string, slug: string): string {
   return localePath(locale, `/projects/${encodeURIComponent(slug)}`);
 }
 
+/**
+ * The slug in a "#project-<slug>" link, or null. That was the project popup's address before
+ * v3.7.0; old links (shared URLs, earlier AI guide answers) now go on to the project's page.
+ */
+export function slugFromHash(hash: string): string | null {
+  const match = hash.match(/^#project-(.+)$/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
 /** Text shortened to fit a search result or link preview, cut between words with "…". */
 export function clip(text: string, max = 160): string {
   const clean = text.replace(/\s+/g, " ").trim();

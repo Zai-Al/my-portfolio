@@ -9,6 +9,7 @@ import {
   personJsonLd,
   projectJsonLd,
   projectPath,
+  slugFromHash,
   projectSubtitle,
   projectsListText,
   shortBio,
@@ -186,6 +187,13 @@ describe("project page helpers", () => {
   it("builds the page address in each language", () => {
     expect(projectPath("en", "sample-shop")).toBe("/projects/sample-shop");
     expect(projectPath("ar", "sample-shop")).toBe("/ar/projects/sample-shop");
+  });
+
+  it("reads the slug from an old popup link, and nothing else", () => {
+    expect(slugFromHash("#project-sample-shop")).toBe("sample-shop");
+    expect(slugFromHash("#project-caf%C3%A9")).toBe("café");
+    expect(slugFromHash("#projects")).toBeNull();
+    expect(slugFromHash("")).toBeNull();
   });
 
   it("adds the year to the subtitle only when the context doesn't already say it", () => {

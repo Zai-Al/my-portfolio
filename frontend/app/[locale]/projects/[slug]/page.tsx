@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Zainab Alawi. All rights reserved.
 
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import AuroraBackground from "@/components/layout/AuroraBackground";
@@ -9,6 +10,7 @@ import Sidebar from "@/components/layout/Sidebar";
 import ChatWidget from "@/components/chat/ChatWidget";
 import ProjectDetails from "@/components/sections/ProjectDetails";
 import DynamicIcon from "@/components/ui/DynamicIcon";
+import FadeIn from "@/components/ui/FadeIn";
 import { getGuides, getProjects, getSiteSettings } from "@/lib/api/public";
 import { localize } from "@/lib/i18n/localize";
 import { clip, projectJsonLd, projectPath, projectSubtitle, starterQuestions } from "@/lib/site";
@@ -95,56 +97,58 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/proje
             }),
           }}
         />
-        <article className="mx-auto max-w-3xl">
-          <a
-            href={localePath(locale, "/#projects")}
-            className="font-mono text-xs text-gray-400 hover:text-accent"
-          >
-            {rtl ? "→" : "←"} {t("allProjects")}
-          </a>
-
-          <header className="mt-6 flex items-center gap-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-accent/60 bg-void text-accent">
-              <DynamicIcon name={project.icon} />
-            </span>
-            <div>
-              <h1 className="font-display text-3xl font-bold tracking-tight rtl:leading-[1.4] md:text-4xl">
-                {project.title}
-              </h1>
-              {subtitle && <p className="mt-1 font-mono text-sm text-gray-400">{subtitle}</p>}
-            </div>
-          </header>
-          {project.summary && <p className="mt-5 text-lg text-gray-300">{project.summary}</p>}
-
-          <div className="mt-8 rounded-xl border border-border bg-panel/40 p-6">
-            <ProjectDetails key={project.slug} project={project} ownerName={settings.fullName} />
-          </div>
-
-          {/* "How it works" (architecture and key points), when the admin filled it in. */}
-          {project.howItWorks && hasHowItWorks(project.howItWorks) && (
-            <HowItWorks how={project.howItWorks} />
-          )}
-
-          {projects.length > 1 && (
-            <nav
-              aria-label={t("moreProjects")}
-              className="mt-8 flex items-center justify-between gap-3 font-mono text-xs"
+        <FadeIn className="mx-auto max-w-3xl">
+          <article>
+            <Link
+              href={localePath(locale, "/#projects")}
+              className="font-mono text-xs text-gray-400 hover:text-accent"
             >
-              <a
-                href={projectPath(locale, previous.slug)}
-                className="rounded border border-border px-3 py-1.5 text-gray-300 hover:bg-white/5"
+              {rtl ? "→" : "←"} {t("allProjects")}
+            </Link>
+
+            <header className="mt-6 flex items-center gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-accent/60 bg-void text-accent">
+                <DynamicIcon name={project.icon} />
+              </span>
+              <div>
+                <h1 className="font-display text-3xl font-bold tracking-tight rtl:leading-[1.4] md:text-4xl">
+                  {project.title}
+                </h1>
+                {subtitle && <p className="mt-1 font-mono text-sm text-gray-400">{subtitle}</p>}
+              </div>
+            </header>
+            {project.summary && <p className="mt-5 text-lg text-gray-300">{project.summary}</p>}
+
+            <div className="mt-8 rounded-xl border border-border bg-panel/40 p-6">
+              <ProjectDetails key={project.slug} project={project} ownerName={settings.fullName} />
+            </div>
+
+            {/* "How it works" (architecture and key points), when the admin filled it in. */}
+            {project.howItWorks && hasHowItWorks(project.howItWorks) && (
+              <HowItWorks how={project.howItWorks} />
+            )}
+
+            {projects.length > 1 && (
+              <nav
+                aria-label={t("moreProjects")}
+                className="mt-8 flex items-center justify-between gap-3 font-mono text-xs"
               >
-                {rtl ? "→" : "←"} {previous.title}
-              </a>
-              <a
-                href={projectPath(locale, next.slug)}
-                className="rounded border border-border px-3 py-1.5 text-gray-300 hover:bg-white/5"
-              >
-                {next.title} {rtl ? "←" : "→"}
-              </a>
-            </nav>
-          )}
-        </article>
+                <Link
+                  href={projectPath(locale, previous.slug)}
+                  className="rounded border border-border px-3 py-1.5 text-gray-300 hover:bg-white/5"
+                >
+                  {rtl ? "→" : "←"} {previous.title}
+                </Link>
+                <Link
+                  href={projectPath(locale, next.slug)}
+                  className="rounded border border-border px-3 py-1.5 text-gray-300 hover:bg-white/5"
+                >
+                  {next.title} {rtl ? "←" : "→"}
+                </Link>
+              </nav>
+            )}
+          </article>
+        </FadeIn>
       </main>
       <Footer name={settings.fullName} />
       <ChatWidget ownerName={settings.fullName} suggestions={starterQuestions(guides)} />

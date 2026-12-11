@@ -85,22 +85,29 @@ test("AI guide opens, answers and closes with Esc", async ({ page }) => {
   await expect(chatPanel(page)).toBeHidden();
 });
 
-test("project popup hands a question to the AI guide", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "View details" }).first().click();
-  const popup = page.getByRole("dialog", { name: "Sample Shop" });
-  await expect(popup).toBeVisible();
-
-  await popup.getByRole("button", { name: "ask the AI guide about this project" }).click();
-  await expect(popup).toBeHidden();
+test("a project's page hands a question to the AI guide", async ({ page }) => {
+  await page.goto("/projects/sample-shop");
+  await page.getByRole("button", { name: "ask the AI guide about this project" }).click();
   await expect(
     chatPanel(page).getByText(/Tell me more about the Sample Shop project/)
   ).toBeVisible();
 });
 
+test("the terminal's open command, and old popup links, go to the project's page", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await run(page, "open sample-shop");
+  await expect(page).toHaveURL(/\/projects\/sample-shop$/);
+
+  await page.goto("/#project-demo-tracker");
+  await expect(page).toHaveURL(/\/projects\/demo-tracker$/);
+});
+
 test("each project has its own page, linked from the home page", async ({ page }) => {
   await page.goto("/");
-  // The card title links to the page; so does the popup.
+  // Each card is one link to the project's page (there is no popup any more).
+  await expect(page.getByRole("button", { name: "View details" })).toHaveCount(0);
   await page.getByRole("link", { name: "Sample Shop" }).click();
   await expect(page).toHaveURL(/\/projects\/sample-shop$/);
   await expect(page).toHaveTitle("Sample Shop · Test Person");

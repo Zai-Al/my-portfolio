@@ -17,7 +17,7 @@ export type AnalyticsEvents = {
   "ai-guide-open": { from: "button" | "request" };
   /** A question was sent to the AI guide (the text itself is never sent). */
   "ai-question": Record<string, never>;
-  /** A project's popup opened. (Its own page is a normal page view.) */
+  /** A project card was clicked; it opens the project's page (also counted as a page view). */
   "project-open": { slug: string };
   /** A project's repo or demo link was clicked. */
   "project-link": { slug: string; kind: "repo" | "demo" | "website" };

@@ -241,6 +241,17 @@ public class CaseStudyTests : IClassFixture<TestApiFactory>
     }
 
     [Fact]
+    public async Task The_AI_guide_links_a_project_to_its_own_page()
+    {
+        var slug = $"ailink-{Guid.NewGuid():N}";
+        await Admin().PostAsJsonAsync("/api/projects", new { title = $"AI link {slug}", slug, summary = "s", description = "d" });
+
+        using var scope = _factory.Services.CreateScope();
+        var chunks = await KnowledgeSources.BuildChunksAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+        Assert.All(chunks.Where(c => c.Title == $"AI link {slug}"), c => Assert.Equal($"/projects/{slug}", c.Anchor));
+    }
+
+    [Fact]
     public async Task SEO_description_is_saved_in_both_languages_and_public()
     {
         var saved = await Admin().PutAsJsonAsync("/api/site-settings", new

@@ -31,20 +31,17 @@ function TextSection({ label, text }: { label: string; text: string | null }) {
 
 /**
  * Everything about one project: screenshots (with ←/→ keys and a zoomed view), description,
- * role, highlights, tech, the Website / Demo / Repo buttons and "ask the AI guide". Shared by the
- * popup on the home page and the project's own page, so the two always match.
- * Give it `key={project.slug}` so switching projects starts at the first screenshot.
+ * role, highlights, tech, the Website / Demo / Repo buttons and "ask the AI guide". Shown on the
+ * project's own page. Give it `key={project.slug}` so switching projects starts at the first
+ * screenshot.
  */
 export default function ProjectDetails({
   project,
   ownerName,
-  onBeforeAsk,
 }: {
   project: Project;
   /** From SiteSettings: the first name goes into the "ask the AI guide" question. */
   ownerName: string | null;
-  /** Runs before the AI guide opens (the popup closes itself: it sits above the chat). */
-  onBeforeAsk?: () => void;
 }) {
   const t = useTranslations("projects");
   const [slideIndex, setSlideIndex] = useState(0);
@@ -66,7 +63,7 @@ export default function ProjectDetails({
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     stepSlide((e.key === "ArrowLeft") !== rtl ? -1 : 1);
     // An arrow key counts as keyboard use, so the browser would draw the focus ring on
-    // whatever was last clicked (a dot, ✕, the picture). In the popup, hand focus to it.
+    // whatever was last clicked (a dot, ✕, the picture). Inside a dialog, hand focus to it.
     const dialog = el?.closest<HTMLElement>('[role="dialog"]');
     if (dialog && dialog !== el) dialog.focus();
   });
@@ -81,7 +78,6 @@ export default function ProjectDetails({
     const question = firstName
       ? t("askQuestion", { title: project.title, name: firstName })
       : t("askQuestionNoName", { title: project.title });
-    onBeforeAsk?.();
     openAiGuide(question);
   }
 

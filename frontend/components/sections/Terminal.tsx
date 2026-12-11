@@ -407,7 +407,7 @@ export default function Terminal({ className = "w-full max-w-2xl", ...data }: Te
         <span className="h-3 w-3 rounded-full bg-red-500/70" />
         <span className="h-3 w-3 rounded-full bg-yellow-500/70" />
         <span className="h-3 w-3 rounded-full bg-green-500/70" />
-        <span className="ml-3 font-mono text-xs text-gray-400">guest@portfolio:~</span>
+        <span className="ml-3 type-meta">guest@portfolio:~</span>
       </div>
 
       <div ref={scrollRef} className="h-72 overflow-y-auto px-4 py-3 font-mono text-sm">

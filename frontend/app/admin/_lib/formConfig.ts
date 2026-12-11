@@ -158,15 +158,20 @@ export const PROJECT_FIELDS: FieldConfig<Project>[] = [
   arabic("descriptionAr", "Description", "textarea"),
   {
     key: "challenge",
-    label: "Case study: the challenge (the problem it solved; optional)",
+    label:
+      "Case study: the challenge (optional; the Case study section shows only when this is filled in)",
     type: "textarea",
   },
   arabic("challengeAr", "The challenge", "textarea"),
   { key: "context", label: "Context (e.g. Senior Project · University)", type: "text" },
   arabic("contextAr", "Context", "text"),
-  { key: "myRole", label: "My role", type: "textarea" },
+  { key: "myRole", label: 'My role (in a case study: "What I did")', type: "textarea" },
   arabic("myRoleAr", "My role", "textarea"),
-  { key: "highlights", label: "Highlights (one per line)", type: "lines" },
+  {
+    key: "highlights",
+    label: 'Highlights, one per line (in a case study: "The result")',
+    type: "lines",
+  },
   arabic("highlightsAr", "Highlights (one per line)", "lines"),
   { key: "learned", label: "Case study: what I learned (optional)", type: "textarea" },
   arabic("learnedAr", "What I learned", "textarea"),

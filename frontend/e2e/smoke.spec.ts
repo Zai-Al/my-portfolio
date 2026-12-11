@@ -87,7 +87,8 @@ test("AI guide opens, answers and closes with Esc", async ({ page }) => {
 
 test("a project's page hands a question to the AI guide", async ({ page }) => {
   await page.goto("/projects/sample-shop");
-  await page.getByRole("button", { name: "ask the AI guide about this project" }).click();
+  // On a project's page the corner button asks about that project.
+  await page.getByRole("button", { name: "Ask about this project" }).click();
   await expect(
     chatPanel(page).getByText(/Tell me more about the Sample Shop project/)
   ).toBeVisible();
@@ -112,7 +113,7 @@ test("each project has its own page, linked from the home page", async ({ page }
   await expect(page).toHaveURL(/\/projects\/sample-shop$/);
   await expect(page).toHaveTitle("Sample Shop · Test Person");
   await expect(page.getByRole("heading", { level: 1, name: "Sample Shop" })).toBeVisible();
-  await expect(page.getByText("Built the sample.")).toBeVisible(); // My role, from ProjectDetails
+  await expect(page.getByText("Built the sample.")).toBeVisible(); // My role (in the case study)
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
     /\/projects\/sample-shop$/
@@ -174,22 +175,35 @@ test("an unknown address gets the site's own 404 page, in the right language", a
   await expect(page.getByText("هذه الصفحة غير موجودة")).toBeVisible();
 });
 
-test("the admin's switches decide the Repo button, and the case study shows", async ({ page }) => {
+test("the admin's switches decide the Repo button, and the case study shows only with a challenge", async ({
+  page,
+}) => {
   await page.goto("/projects/sample-shop");
-  await expect(page.getByRole("link", { name: "view repo →" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "view repo" })).toHaveAttribute(
     "href",
     "https://github.com/example/sample-shop"
   );
-  await expect(page.getByText("The challenge")).toBeVisible();
-  await expect(page.getByText("Checkout kept timing out.")).toBeVisible();
-  await expect(page.getByText("What I learned")).toBeVisible();
-  await expect(page.getByText("Measure before optimising.")).toBeVisible();
+  // The case study, in order: challenge → what I did → result → lessons; role and
+  // highlights move into it, so they aren't shown twice.
+  const caseStudy = page.getByRole("region", { name: "Case study" });
+  await expect(caseStudy.getByRole("heading", { level: 3 })).toHaveText([
+    "The challenge",
+    "What I did",
+    "The result",
+    "What I learned",
+  ]);
+  await expect(caseStudy.getByText("Checkout kept timing out.")).toBeVisible();
+  await expect(caseStudy.getByText("Measure before optimising.")).toBeVisible();
+  await expect(page.getByText("Built the sample.")).toHaveCount(1);
+  await expect(page.getByText("First highlight")).toHaveCount(1);
 
   // Demo Tracker has a repo URL but "show" is off, and no case study.
   await page.goto("/projects/demo-tracker");
   await expect(page.getByRole("heading", { level: 1, name: "Demo Tracker" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "view repo →" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "view repo" })).toHaveCount(0);
   await expect(page.getByText("The challenge")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Case study" })).toHaveCount(0);
+  await expect(page.getByText("My role")).toBeVisible(); // still in the details
 });
 
 test("the SEO description is what search results and link previews get", async ({ page }) => {

@@ -11,6 +11,7 @@ import Modal from "@/components/ui/Modal";
 import SafeImage from "@/components/ui/SafeImage";
 import type { Certification } from "@/lib/types";
 import { cardHover, cardTap, revealContainer, revealItem } from "@/lib/motionVariants";
+import { CARD_GLOW } from "@/components/ui/cardStyles";
 
 export default function CertificationsSection({
   certifications,
@@ -42,14 +43,14 @@ export default function CertificationsSection({
               variants={revealItem}
               whileHover={reduceMotion ? undefined : cardHover}
               whileTap={reduceMotion ? undefined : cardTap}
-              className="group flex h-full flex-col items-start rounded-xl border border-border bg-panel/40 p-5 text-start transition-colors hover:border-accent/50 hover:shadow-[0_12px_30px_-10px_rgba(0,255,157,0.25)]"
+              className={`group flex h-full flex-col items-start rounded-xl border border-border bg-panel/40 p-5 text-start transition-colors ${CARD_GLOW}`}
             >
               <DynamicIcon
                 name={cert.icon}
                 className="text-2xl text-gray-300 transition-colors duration-300 group-hover:text-accent"
               />
-              <p className="mt-3 font-display text-sm font-semibold leading-snug">{cert.name}</p>
-              <p className="mt-1 font-mono text-xs text-gray-400">
+              <p className="mt-3 type-card-title leading-snug">{cert.name}</p>
+              <p className="mt-1 type-meta">
                 {cert.issuer} · {cert.issueDate}
               </p>
               <div className="flex-1" />
@@ -76,7 +77,7 @@ export default function CertificationsSection({
               fallbackText={t("certifications.imageUnavailable")}
             />
             {active.credentialId && (
-              <p className="font-mono text-xs text-gray-400">
+              <p className="type-meta">
                 {t("certifications.credentialId", { id: active.credentialId })}
               </p>
             )}
@@ -90,7 +91,7 @@ export default function CertificationsSection({
                 {t("certifications.verify")}
               </a>
             ) : (
-              <p className="font-mono text-xs text-gray-400">{t("certifications.noVerify")}</p>
+              <p className="type-meta">{t("certifications.noVerify")}</p>
             )}
           </div>
         )}

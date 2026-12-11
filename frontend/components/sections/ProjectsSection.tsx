@@ -12,6 +12,7 @@ import { projectPath, slugFromHash } from "@/lib/site";
 import type { Project } from "@/lib/types";
 import { cardHover, cardTap, revealContainer, revealItem } from "@/lib/motionVariants";
 import { track } from "@/lib/analytics";
+import { CARD_GLOW } from "@/components/ui/cardStyles";
 
 /**
  * The project cards. Each card opens the project's own page, where everything about it lives
@@ -44,7 +45,7 @@ export default function ProjectsSection({ projects }: { projects: Project[] }) {
           variants={revealItem}
           whileHover={reduceMotion ? undefined : cardHover}
           whileTap={reduceMotion ? undefined : cardTap}
-          className="group relative flex flex-col rounded-xl border border-border bg-panel/40 p-6 transition-colors focus-within:border-accent/50 hover:border-accent/50 hover:shadow-[0_12px_30px_-10px_rgba(0,255,157,0.25)]"
+          className={`group relative flex flex-col rounded-xl border border-border bg-panel/40 p-6 transition-colors focus-within:border-accent/50 ${CARD_GLOW}`}
         >
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-void text-gray-300 transition-colors duration-300 group-hover:border-accent group-hover:text-accent">
@@ -56,13 +57,11 @@ export default function ProjectsSection({ projects }: { projects: Project[] }) {
               <Link
                 href={projectPath(locale, project.slug)}
                 onClick={() => track("project-open", { slug: project.slug })}
-                className="font-display font-semibold outline-none after:absolute after:inset-0 after:rounded-xl group-hover:text-accent focus-visible:after:ring-2 focus-visible:after:ring-accent"
+                className="type-card-title outline-none after:absolute after:inset-0 after:rounded-xl group-hover:text-accent focus-visible:after:ring-2 focus-visible:after:ring-accent"
               >
                 {project.title}
               </Link>
-              {project.context && (
-                <p className="font-mono text-xs text-gray-400">{project.context}</p>
-              )}
+              {project.context && <p className="type-meta">{project.context}</p>}
             </div>
           </div>
           <p className="mt-4 flex-1 text-sm text-gray-300">
@@ -71,10 +70,7 @@ export default function ProjectsSection({ projects }: { projects: Project[] }) {
           {project.tech.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-2">
               {project.tech.slice(0, 5).map((tech) => (
-                <span
-                  key={tech}
-                  className="rounded-full border border-border bg-panel px-3 py-1 font-mono text-xs text-gray-300"
-                >
+                <span key={tech} className="type-chip">
                   {tech}
                 </span>
               ))}

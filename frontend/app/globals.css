@@ -1,6 +1,8 @@
-/* IBM Plex Sans Arabic only draws the Arabic letters (/ar): Latin text keeps Inter,
-   Space Grotesk and JetBrains Mono, which have no Arabic. */
-@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap");
+/* Three fonts, each with one job (see the type scale below): Space Grotesk for headings,
+   IBM Plex Sans for reading text, JetBrains Mono for the terminal bits. IBM Plex Sans Arabic
+   draws the Arabic letters (/ar), so English and Arabic reading text are one family. Only the
+   weights the type scale uses are loaded. */
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap");
 
 @tailwind base;
 @tailwind components;
@@ -20,6 +22,42 @@ html {
 /* Visible focus for keyboard users (mouse clicks don't show it), in the accent colour.
    In the base layer so a component's own focus style (e.g. inputs with "outline-none" and a
    green border) still wins; otherwise every clicked text field got this ring as well. */
+/*
+ * The type scale: every heading, label and chip on the public site uses one of these, so a
+ * component never picks a font or size by itself. Reading text needs no class: it's the body
+ * font. Change a style here and it changes everywhere.
+ */
+@layer components {
+  /* A project's name at the top of its page. */
+  .type-page-title {
+    @apply font-display text-3xl font-bold tracking-tight md:text-4xl;
+  }
+  /* A section on a page below the home page (How it works, Case study). */
+  .type-section-title {
+    @apply font-display text-2xl font-bold tracking-tight;
+  }
+  /* A heading inside a section (Security) and a dialog's title. */
+  .type-subsection-title {
+    @apply font-display text-xl font-semibold;
+  }
+  /* The title of any card: project, certificate, job, contact, layer, step, game. */
+  .type-card-title {
+    @apply font-display text-lg font-semibold leading-snug;
+  }
+  /* A small upper-case label over a block (CURRENTLY, HIGHLIGHTS, ARCHITECTURE). */
+  .type-label {
+    @apply font-mono text-xs uppercase tracking-wide text-gray-400;
+  }
+  /* Facts beside a title: context, dates, a host, a counter. */
+  .type-meta {
+    @apply font-mono text-xs text-gray-400;
+  }
+  /* A tag: a technology, a soft skill. Lights up on hover, without moving. */
+  .type-chip {
+    @apply rounded-full border border-border bg-panel px-3 py-1 font-mono text-xs text-gray-300 transition-colors hover:border-accent/40 hover:text-accent;
+  }
+}
+
 @layer base {
   :focus-visible {
     outline: 2px solid theme("colors.accent");
@@ -30,7 +68,7 @@ html {
 body {
   background-color: theme("colors.void");
   color: theme("colors.ink");
-  font-family: "Inter", "IBM Plex Sans Arabic", sans-serif;
+  font-family: "IBM Plex Sans", "IBM Plex Sans Arabic", sans-serif;
 }
 
 /* Arabic letters join up: spacing them out (tracking-*) breaks the words apart, and the

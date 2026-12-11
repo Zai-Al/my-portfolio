@@ -61,7 +61,7 @@ export default function ContactForm() {
         maxLength={100}
         placeholder={t("name")}
         dir="auto"
-        className="rounded border border-border bg-panel px-3 py-2 font-mono text-sm text-white outline-none focus:border-accent"
+        className="rounded border border-border bg-panel px-3 py-2 text-sm text-white outline-none focus:border-accent"
       />
       <input
         required
@@ -71,7 +71,7 @@ export default function ContactForm() {
         maxLength={200}
         placeholder={t("email")}
         dir="ltr"
-        className="rounded border border-border bg-panel px-3 py-2 font-mono text-sm text-white outline-none focus:border-accent"
+        className="rounded border border-border bg-panel px-3 py-2 text-sm text-white outline-none focus:border-accent"
       />
       <input
         value={subject}
@@ -79,7 +79,7 @@ export default function ContactForm() {
         maxLength={200}
         placeholder={t("subject")}
         dir="auto"
-        className="rounded border border-border bg-panel px-3 py-2 font-mono text-sm text-white outline-none focus:border-accent"
+        className="rounded border border-border bg-panel px-3 py-2 text-sm text-white outline-none focus:border-accent"
       />
       <textarea
         required
@@ -89,7 +89,7 @@ export default function ContactForm() {
         placeholder={t("message")}
         dir="auto"
         rows={4}
-        className="rounded border border-border bg-panel px-3 py-2 font-mono text-sm text-white outline-none focus:border-accent"
+        className="rounded border border-border bg-panel px-3 py-2 text-sm text-white outline-none focus:border-accent"
       />
       <button
         type="submit"
@@ -99,7 +99,7 @@ export default function ContactForm() {
         {status === "sending" ? t("sending") : t("send")}
       </button>
       {waking && (
-        <p role="status" className="font-mono text-xs text-gray-400">
+        <p role="status" className="type-meta">
           {t("waking")}
         </p>
       )}

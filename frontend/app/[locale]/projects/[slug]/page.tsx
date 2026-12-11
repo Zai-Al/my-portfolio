@@ -8,7 +8,10 @@ import AuroraBackground from "@/components/layout/AuroraBackground";
 import Footer from "@/components/layout/Footer";
 import Sidebar from "@/components/layout/Sidebar";
 import ChatWidget from "@/components/chat/ChatWidget";
-import ProjectDetails from "@/components/sections/ProjectDetails";
+import ProjectGallery from "@/components/sections/ProjectGallery";
+import ProjectOverview from "@/components/sections/ProjectOverview";
+import ProjectLinksDock from "@/components/sections/ProjectLinksDock";
+import CaseStudy from "@/components/sections/CaseStudy";
 import DynamicIcon from "@/components/ui/DynamicIcon";
 import FadeIn from "@/components/ui/FadeIn";
 import { getGuides, getProjects, getSiteSettings } from "@/lib/api/public";
@@ -20,7 +23,7 @@ import { hasHowItWorks } from "@/lib/howItWorks";
 
 // One page per project, for links on a CV or LinkedIn and for search engines. Built ahead
 // of time for every project in the database (both languages); one added later is built on
-// its first visit. The content is the same as the home page popup (ProjectDetails).
+// its first visit.
 export async function generateStaticParams() {
   return (await getProjects()).map((p) => ({ slug: p.slug }));
 }
@@ -80,6 +83,7 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/proje
   const previous = projects[(index - 1 + projects.length) % projects.length];
   const next = projects[(index + 1) % projects.length];
   const rtl = locale === "ar";
+  const firstName = settings.fullName?.trim().split(/\s+/)[0];
 
   return (
     <>
@@ -87,6 +91,8 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/proje
       <main className="relative min-h-screen px-6 py-16 md:ps-20 xl:ps-6">
         <AuroraBackground />
         <Sidebar variant="project" />
+        {/* The project's links, floating opposite the side menu (wide screens). */}
+        <ProjectLinksDock project={project} />
         {/* Structured data for search engines: the project and its breadcrumb trail. */}
         <script
           type="application/ld+json"
@@ -99,29 +105,40 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/proje
         />
         <FadeIn className="mx-auto max-w-3xl">
           <article>
-            <Link
-              href={localePath(locale, "/#projects")}
-              className="font-mono text-xs text-gray-400 hover:text-accent"
-            >
+            <Link href={localePath(locale, "/#projects")} className="type-meta hover:text-accent">
               {rtl ? "→" : "←"} {t("allProjects")}
             </Link>
 
-            <header className="mt-6 flex items-center gap-4">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-accent/60 bg-void text-accent">
-                <DynamicIcon name={project.icon} />
-              </span>
-              <div>
-                <h1 className="font-display text-3xl font-bold tracking-tight rtl:leading-[1.4] md:text-4xl">
-                  {project.title}
-                </h1>
-                {subtitle && <p className="mt-1 font-mono text-sm text-gray-400">{subtitle}</p>}
+            {/* The opening: what kind of project and when, its name and one sentence about it;
+                then the screenshots and the sections (the links are in the Overview). */}
+            <header className="mt-8">
+              <div className="flex items-center gap-4">
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-accent/50 bg-void text-xl text-accent shadow-[0_0_24px_-6px_rgba(0,255,157,0.45)]">
+                  <DynamicIcon name={project.icon} />
+                </span>
+                <div className="min-w-0">
+                  {subtitle && <p className="type-label">{subtitle}</p>}
+                  <h1 className="type-page-title mt-1 rtl:leading-[1.4]">{project.title}</h1>
+                </div>
               </div>
+              {/* The one-line summary, set like a comment in code. */}
+              {project.summary && (
+                <p
+                  dir="auto"
+                  className="mt-6 max-w-2xl border-s-2 border-accent/60 ps-4 font-mono text-sm leading-relaxed text-gray-300 md:text-[15px]"
+                >
+                  {project.summary}
+                </p>
+              )}
             </header>
-            {project.summary && <p className="mt-5 text-lg text-gray-300">{project.summary}</p>}
 
-            <div className="mt-8 rounded-xl border border-border bg-panel/40 p-6">
-              <ProjectDetails key={project.slug} project={project} ownerName={settings.fullName} />
-            </div>
+            <ProjectGallery key={project.slug} project={project} />
+
+            {/* Description, role, highlights and tech. */}
+            <ProjectOverview project={project} />
+
+            {/* The story (challenge → what I did → result → lessons), when there is a challenge. */}
+            <CaseStudy project={project} />
 
             {/* "How it works" (architecture and key points), when the admin filled it in. */}
             {project.howItWorks && hasHowItWorks(project.howItWorks) && (
@@ -151,7 +168,16 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/proje
         </FadeIn>
       </main>
       <Footer name={settings.fullName} />
-      <ChatWidget ownerName={settings.fullName} suggestions={starterQuestions(guides)} />
+      {/* Here the corner button asks the AI guide about this project. */}
+      <ChatWidget
+        ownerName={settings.fullName}
+        suggestions={starterQuestions(guides)}
+        projectQuestion={
+          firstName
+            ? t("askQuestion", { title: project.title, name: firstName })
+            : t("askQuestionNoName", { title: project.title })
+        }
+      />
     </>
   );
 }

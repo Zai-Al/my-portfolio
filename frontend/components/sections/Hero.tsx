@@ -64,7 +64,7 @@ export default function Hero({
         </h1>
         {settings.headline && (
           // dir="auto": an English headline (".NET | Java | React") keeps its order on /ar.
-          <p dir="auto" className="mt-3 font-mono text-lg text-gray-400 rtl:mt-5">
+          <p dir="auto" className="mt-3 text-lg text-gray-400 md:text-xl rtl:mt-5">
             {settings.headline}
           </p>
         )}

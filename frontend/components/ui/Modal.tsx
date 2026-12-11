@@ -69,7 +69,7 @@ export default function Modal({
             >
               ✕
             </button>
-            <h3 className="pe-8 font-display text-xl font-bold">{title}</h3>
+            <h3 className="pe-8 type-subsection-title">{title}</h3>
             {subtitle && <p className="mt-1 font-mono text-sm text-gray-400">{subtitle}</p>}
             <div className="mt-4">{children}</div>
           </motion.div>

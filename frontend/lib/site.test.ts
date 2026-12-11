@@ -9,6 +9,8 @@ import {
   personJsonLd,
   projectJsonLd,
   projectPath,
+  hasCaseStudy,
+  hasLinks,
   slugFromHash,
   projectSubtitle,
   projectsListText,
@@ -187,6 +189,26 @@ describe("project page helpers", () => {
   it("builds the page address in each language", () => {
     expect(projectPath("en", "sample-shop")).toBe("/projects/sample-shop");
     expect(projectPath("ar", "sample-shop")).toBe("/ar/projects/sample-shop");
+  });
+
+  it("counts a link only when its box is ticked (and a URL exists, except the demo note)", () => {
+    const none = {
+      showWebsite: false,
+      websiteUrl: null,
+      showDemo: false,
+      showRepo: false,
+      repoUrl: null,
+    };
+    expect(hasLinks(as<Project>(none))).toBe(false);
+    expect(hasLinks(as<Project>({ ...none, showRepo: true }))).toBe(false);
+    expect(hasLinks(as<Project>({ ...none, showRepo: true, repoUrl: "https://x" }))).toBe(true);
+    expect(hasLinks(as<Project>({ ...none, showDemo: true }))).toBe(true);
+  });
+
+  it("shows a case study only when the challenge is filled in", () => {
+    expect(hasCaseStudy(as<Project>({ challenge: "Checkout kept timing out." }))).toBe(true);
+    expect(hasCaseStudy(as<Project>({ challenge: "   " }))).toBe(false);
+    expect(hasCaseStudy(as<Project>({ challenge: null }))).toBe(false);
   });
 
   it("reads the slug from an old popup link, and nothing else", () => {

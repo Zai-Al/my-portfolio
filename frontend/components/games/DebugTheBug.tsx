@@ -135,7 +135,7 @@ export default function DebugTheBug() {
         </p>
       )}
       {(status === "correct" || status === "revealed") && (
-        <p className="max-w-md text-center font-mono text-xs text-gray-400">
+        <p className="max-w-md text-center type-meta">
           {status === "correct" ? "✓ Correct. " : "Here's the bug: "}
           {snippet.explanation}
         </p>

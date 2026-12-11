@@ -18,6 +18,7 @@ import {
 import { AI_GUIDE_EVENT, type AiGuideRequest } from "@/lib/aiGuide";
 import { projectPath, slugFromHash } from "@/lib/site";
 import { useFocusTrap } from "@/lib/useFocusTrap";
+import { FLOATING_WIDTH } from "@/components/ui/cardStyles";
 import { useSlowHint } from "@/lib/useSlowHint";
 import { track } from "@/lib/analytics";
 
@@ -35,6 +36,11 @@ type ChatWidgetProps = {
   ownerName: string | null;
   /** Starter questions: the first few Guide titles (reorder guides in the admin portal to change them). */
   suggestions: string[];
+  /**
+   * On a project's page: the corner button becomes "Ask about this project" (purple, not
+   * green) and asks this question the first time it opens the chat.
+   */
+  projectQuestion?: string;
 };
 
 let nextId = 1;
@@ -46,7 +52,7 @@ let nextId = 1;
  * /api/ask (RAG over the site's own content) and end with links to where they came from.
  * Esc closes; the conversation stays until the page reloads.
  */
-export default function ChatWidget({ ownerName, suggestions }: ChatWidgetProps) {
+export default function ChatWidget({ ownerName, suggestions, projectQuestion }: ChatWidgetProps) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -64,6 +70,7 @@ export default function ChatWidget({ ownerName, suggestions }: ChatWidgetProps) 
 
   const firstName = ownerName?.trim().split(/\s+/)[0] || null;
   const title = firstName ? t("askAbout", { name: firstName }) : t("askGuide");
+  const buttonLabel = projectQuestion ? t("buttonProject") : t("button");
 
   // Waiting for the first words of an answer (the free server may be waking up).
   const waiting = busy && messages[messages.length - 1]?.text === "";
@@ -169,17 +176,19 @@ export default function ChatWidget({ ownerName, suggestions }: ChatWidgetProps) 
           onClick={() => {
             track("ai-guide-open", { from: "button" });
             setOpen(true);
+            // Only the first time: after that it just reopens the conversation.
+            if (projectQuestion && messages.length === 0) ask(projectQuestion);
           }}
-          aria-label={title}
-          title={title}
-          className="fixed bottom-20 end-4 z-50 flex items-center gap-2 rounded-full border border-accent/60 bg-panel/90 px-4 py-3 font-mono text-sm text-accent shadow-[0_8px_30px_-6px_rgba(0,255,157,0.45)] backdrop-blur transition-colors hover:border-accent hover:bg-panel md:bottom-6 md:end-6"
+          aria-label={projectQuestion ? buttonLabel : title}
+          title={projectQuestion ? buttonLabel : title}
+          className={`fixed bottom-20 end-4 z-50 flex items-center gap-2 rounded-full border bg-panel/90 px-4 py-3 font-mono text-sm backdrop-blur transition-colors hover:bg-panel md:bottom-6 md:end-6 ${
+            projectQuestion
+              ? `justify-center ${FLOATING_WIDTH} border-aurora-purple/70 text-aurora-purple shadow-[0_8px_30px_-6px_rgba(124,108,255,0.5)] hover:border-aurora-purple`
+              : "border-accent/60 text-accent shadow-[0_8px_30px_-6px_rgba(0,255,157,0.45)] hover:border-accent"
+          }`}
         >
           <FaRobot className="h-5 w-5" aria-hidden />
-          <span>{t("button")}</span>
-          <span
-            className="h-4 w-[2px] animate-pulse bg-accent/80 motion-reduce:animate-none"
-            aria-hidden
-          />
+          <span>{buttonLabel}</span>
         </button>
       )}
 
@@ -218,9 +227,7 @@ export default function ChatWidget({ ownerName, suggestions }: ChatWidgetProps) 
             <div className="flex items-center gap-3 border-b border-border bg-void/30 px-4 py-3">
               <Avatar size="lg" />
               <div className="min-w-0">
-                <h2 className="truncate font-display text-base font-semibold text-white">
-                  {title}
-                </h2>
+                <h2 className="truncate type-card-title text-white">{title}</h2>
                 <p className="flex items-center gap-1.5 text-[11px] text-gray-400">
                   <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden />
                   {t("tagline")}

@@ -44,7 +44,7 @@ function SkillDot({ skill }: { skill: SkillCategory["skills"][number] }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.95 }}
             transition={{ duration: 0.18, ease: "easeOut" }}
-            className="absolute bottom-full left-1/2 z-10 mb-3 w-48 -translate-x-1/2 rounded-lg border border-accent/40 bg-void/95 p-3 text-center font-mono text-xs text-gray-300 shadow-xl backdrop-blur"
+            className="absolute bottom-full left-1/2 z-10 mb-3 w-48 -translate-x-1/2 rounded-lg border border-accent/40 bg-void/95 p-3 text-center font-mono text-xs leading-relaxed text-gray-300 shadow-xl backdrop-blur"
           >
             {skill.includes.join(" · ")}
           </motion.div>
@@ -65,11 +65,11 @@ export default function SkillsSection({ skillCategories }: { skillCategories: Sk
         <p className="mt-8 font-mono text-sm text-gray-400">{t("common.noContent")}</p>
       ) : (
         <>
-          <p className="mt-3 font-mono text-xs text-gray-400">{t("skills.hint")}</p>
+          <p className="mt-3 type-meta">{t("skills.hint")}</p>
           <div className="mt-8 space-y-10">
             {skillCategories.map((category) => (
               <div key={category.id}>
-                <p className="flex items-center gap-2 font-display text-lg font-semibold">
+                <p className="flex items-center gap-2 type-card-title">
                   <DynamicIcon name={category.icon} className="text-accent" />
                   {category.name}
                 </p>

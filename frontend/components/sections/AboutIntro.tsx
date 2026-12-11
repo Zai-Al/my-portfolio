@@ -9,6 +9,7 @@ import type { IconType } from "react-icons";
 import { cardHover, revealContainer, revealItem } from "@/lib/motionVariants";
 import SectionHeading from "@/components/ui/SectionHeading";
 import type { SiteSettings } from "@/lib/types";
+import { CARD_GLOW } from "@/components/ui/cardStyles";
 
 // The level in brackets, e.g. "Arabic (Native)" or, on /ar, "العربية (اللغة الأم)".
 const PROFICIENCY: Record<string, number> = {
@@ -47,7 +48,7 @@ function LanguageBar({ label }: { label: string }) {
 
   return (
     <div>
-      <p className="font-mono text-sm text-gray-300">{label}</p>
+      <p className="text-sm text-gray-200">{label}</p>
       <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-border">
         <motion.div
           className="h-full rounded-full bg-gradient-to-r from-accent to-aurora-teal rtl:bg-gradient-to-l"
@@ -81,9 +82,9 @@ function FactCard({
     <motion.div
       variants={revealItem}
       whileHover={reduceMotion ? undefined : cardHover}
-      className={`group rounded-xl border border-border bg-panel/40 p-6 transition-colors hover:border-accent/50 hover:shadow-[0_12px_30px_-10px_rgba(0,255,157,0.25)] ${className}`}
+      className={`group rounded-xl border border-border bg-panel/40 p-6 transition-colors ${CARD_GLOW} ${className}`}
     >
-      <p className="flex items-center gap-2.5 font-mono text-xs uppercase tracking-wide text-gray-400">
+      <p className="flex items-center gap-2.5 type-label">
         <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-void text-accent transition-colors group-hover:border-accent/60">
           <Icon aria-hidden="true" className="h-3.5 w-3.5" />
         </span>
@@ -164,10 +165,7 @@ export default function AboutIntro({ settings }: { settings: SiteSettings }) {
             <FactCard Icon={FaLightbulb} title={t("about.beyondStack")} className="md:col-span-2">
               <div className="flex flex-wrap gap-2">
                 {settings.softSkills.map((skill) => (
-                  <span
-                    key={skill}
-                    className="rounded-full border border-border bg-panel px-3 py-1 font-mono text-xs text-gray-300"
-                  >
+                  <span key={skill} className="type-chip">
                     {skill}
                   </span>
                 ))}

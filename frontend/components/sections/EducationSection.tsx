@@ -29,8 +29,8 @@ export default function EducationSection({ education }: { education: Education[]
             viewport={{ once: true, margin: "-80px" }}
             transition={{ duration: 0.5, ease: "easeOut" }}
           >
-            <p className="font-display font-semibold">{edu.degree}</p>
-            <p className="mt-1 font-mono text-xs text-gray-400">
+            <p className="type-card-title">{edu.degree}</p>
+            <p className="mt-1 type-meta">
               {edu.institution}
               {edu.location ? ` · ${edu.location}` : ""} · {edu.startDate}
               {` – ${edu.endDate || t("common.present")}`}

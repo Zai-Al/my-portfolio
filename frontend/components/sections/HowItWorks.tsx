@@ -3,6 +3,7 @@
 import { getTranslations } from "next-intl/server";
 import { diagramSummary, visibleParts } from "@/lib/howItWorks";
 import type { ProjectHowItWorks } from "@/lib/types";
+import Reveal from "@/components/ui/Reveal";
 import {
   DiagramFrame,
   LayerArrow,
@@ -30,7 +31,7 @@ export default async function HowItWorks({ how }: { how: ProjectHowItWorks }) {
   const headingId = "how-it-works";
 
   return (
-    <section aria-labelledby={headingId} className="mt-10">
+    <section aria-labelledby={headingId} className="mt-12">
       <SectionHeading id={headingId}>{t("heading")}</SectionHeading>
       {how.intro?.trim() && <p className={introClass}>{how.intro}</p>}
 
@@ -45,21 +46,24 @@ export default async function HowItWorks({ how }: { how: ProjectHowItWorks }) {
               const services = layer.services.filter((s) => s.trim());
               return (
                 <li key={i}>
-                  {i > 0 && (
-                    <LayerArrow>
-                      <span aria-hidden="true">{layer.link?.trim()}</span>
-                    </LayerArrow>
-                  )}
-                  <LayerBox name={layer.name} host={layer.host?.trim() || undefined}>
-                    {layer.role?.trim() && <p className={layerRoleClass}>{layer.role}</p>}
-                    {services.length > 0 && (
-                      <ul className={chipListClass}>
-                        {services.map((s) => (
-                          <ServiceChip key={s}>{s}</ServiceChip>
-                        ))}
-                      </ul>
+                  {/* Layers appear one after another, top to bottom, like the request. */}
+                  <Reveal delay={i * 0.12}>
+                    {i > 0 && (
+                      <LayerArrow>
+                        <span aria-hidden="true">{layer.link?.trim()}</span>
+                      </LayerArrow>
                     )}
-                  </LayerBox>
+                    <LayerBox name={layer.name} host={layer.host?.trim() || undefined}>
+                      {layer.role?.trim() && <p className={layerRoleClass}>{layer.role}</p>}
+                      {services.length > 0 && (
+                        <ul className={chipListClass}>
+                          {services.map((s) => (
+                            <ServiceChip key={s}>{s}</ServiceChip>
+                          ))}
+                        </ul>
+                      )}
+                    </LayerBox>
+                  </Reveal>
                 </li>
               );
             })}
@@ -70,13 +74,15 @@ export default async function HowItWorks({ how }: { how: ProjectHowItWorks }) {
       {points.length > 0 && (
         <>
           <PointsHeading>{how.pointsHeading?.trim() || t("securityHeading")}</PointsHeading>
-          <ul className={pointsGridClass}>
-            {points.map((point, i) => (
-              <PointCard key={i} title={point.title}>
-                {point.text?.trim() && <p className={pointTextClass}>{point.text}</p>}
-              </PointCard>
-            ))}
-          </ul>
+          <Reveal>
+            <ul className={pointsGridClass}>
+              {points.map((point, i) => (
+                <PointCard key={i} title={point.title}>
+                  {point.text?.trim() && <p className={pointTextClass}>{point.text}</p>}
+                </PointCard>
+              ))}
+            </ul>
+          </Reveal>
         </>
       )}
     </section>

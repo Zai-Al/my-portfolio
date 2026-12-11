@@ -66,13 +66,13 @@ export default async function Playground({ params }: PageProps<"/[locale]/playgr
           {GAMES.map((game) => (
             <div key={game.title} className="flex w-full flex-col items-center gap-4">
               <div className="flex items-center gap-3">
-                <h2 className="font-display text-xl font-semibold">{t(game.title)}</h2>
+                <h2 className="type-card-title">{t(game.title)}</h2>
                 {game.source && (
                   <a
                     href={game.source}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-mono text-xs text-gray-400 underline hover:text-accent"
+                    className="type-meta underline hover:text-accent"
                   >
                     {t("viewSource")}
                   </a>

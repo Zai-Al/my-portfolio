@@ -40,7 +40,7 @@ export default function ExperienceSection({ experiences }: { experiences: Experi
             >
               <span className="absolute -start-[31px] top-1 flex h-4 w-4 items-center justify-center rounded-full border-2 border-accent bg-void shadow-[0_0_12px_rgba(0,255,157,0.6)]" />
               <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-                <p className="flex items-center gap-3 font-display text-lg font-semibold">
+                <p className="flex items-center gap-3 type-card-title">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-panel text-accent">
                     <DynamicIcon name={exp.icon} className="h-4 w-4" />
                   </span>
@@ -54,11 +54,11 @@ export default function ExperienceSection({ experiences }: { experiences: Experi
                 </p>
               </div>
               {(exp.department || exp.location) && (
-                <p className="mt-0.5 font-mono text-xs text-gray-400">
+                <p className="mt-2 type-meta">
                   {[exp.department, exp.location].filter(Boolean).join(" · ")}
                 </p>
               )}
-              {exp.summary && <p className="mt-2 text-sm text-gray-300">{exp.summary}</p>}
+              {exp.summary && <p className="mt-3 text-sm text-gray-300">{exp.summary}</p>}
               {exp.bullets.length > 0 && (
                 <ul className="mt-3 space-y-2 text-sm text-gray-300">
                   {exp.bullets.map((b) => (
@@ -75,7 +75,7 @@ export default function ExperienceSection({ experiences }: { experiences: Experi
                     {exp.tech.map((t) => (
                       <li
                         key={t}
-                        className="rounded border border-border bg-panel/60 px-2 py-0.5 font-mono text-xs text-gray-400"
+                        className="rounded border border-border bg-panel/60 px-2 py-0.5 type-meta transition duration-200 hover:border-accent/50 hover:bg-accent/5 hover:text-accent motion-safe:hover:-translate-y-0.5"
                       >
                         {t}
                       </li>

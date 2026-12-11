@@ -14,6 +14,7 @@ import { ApiError } from "@/lib/api/http";
 import { revealEmail } from "@/lib/api/visitor";
 import { cardHover, cardTap, revealContainer, revealItem } from "@/lib/motionVariants";
 import { track } from "@/lib/analytics";
+import { CARD_GLOW } from "@/components/ui/cardStyles";
 
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const TURNSTILE_SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
@@ -23,8 +24,7 @@ const TURNSTILE_SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?
 // channels are filled in.
 const slotClass = "min-w-0 basis-full sm:basis-[calc(50%-0.5rem)]";
 
-const cardClass =
-  "group flex flex-col items-center gap-1 rounded-xl border border-border bg-panel/40 p-5 text-center transition-colors hover:border-accent/50 hover:shadow-[0_12px_30px_-10px_rgba(0,255,157,0.25)]";
+const cardClass = `group flex flex-col items-center gap-1 rounded-xl border border-border bg-panel/40 p-5 text-center transition-colors ${CARD_GLOW}`;
 
 type Turnstile = {
   render: (el: HTMLElement, options: Record<string, unknown>) => string;
@@ -101,10 +101,8 @@ export default function ContactSection({ settings }: { settings: SiteSettings })
           className={`${cardClass} ${slotClass}`}
         >
           <FaPaperPlane className="text-2xl text-accent transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" />
-          <p className="mt-2 font-display text-sm font-semibold">{t("message")}</p>
-          <p className="font-mono text-xs text-gray-400 group-hover:text-accent">
-            {t("sendMessage")}
-          </p>
+          <p className="mt-2 type-card-title">{t("message")}</p>
+          <p className="type-meta group-hover:text-accent">{t("sendMessage")}</p>
         </motion.button>
       </motion.div>
 
@@ -147,8 +145,8 @@ function ContactChannel({
       className={`${cardClass} ${slotClass}`}
     >
       <Icon className="text-2xl text-accent transition-transform duration-300 group-hover:scale-110" />
-      <p className="mt-2 font-display text-sm font-semibold">{label}</p>
-      <p dir="auto" className="break-all font-mono text-xs text-gray-400 group-hover:text-accent">
+      <p className="mt-2 type-card-title">{label}</p>
+      <p dir="auto" className="break-all type-meta group-hover:text-accent">
         {value}
       </p>
     </motion.a>
@@ -231,8 +229,8 @@ function RevealEmailChannel({ siteKey }: { siteKey: string }) {
         className={`${cardClass} h-full disabled:cursor-wait`}
       >
         <FaEnvelope className="text-2xl text-accent transition-transform duration-300 group-hover:scale-110" />
-        <p className="mt-2 font-display text-sm font-semibold">{t("email")}</p>
-        <p className="font-mono text-xs text-gray-400 group-hover:text-accent">
+        <p className="mt-2 type-card-title">{t("email")}</p>
+        <p className="type-meta group-hover:text-accent">
           {status === "checking" ? t("checking") : status === "error" ? error : t("showEmail")}
         </p>
       </motion.button>

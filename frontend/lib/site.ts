@@ -62,6 +62,25 @@ export function projectSubtitle(project: Project): string | undefined {
   return [project.context, year].filter(Boolean).join(" · ") || undefined;
 }
 
+/**
+ * Whether the project's page shows a Case study: only when "The challenge" is filled in. Its
+ * other steps (my role, highlights, what I learned) then move from the details into it.
+ */
+export function hasCaseStudy(project: Pick<Project, "challenge">): boolean {
+  return !!project.challenge?.trim();
+}
+
+/** Whether the project shows any Website / Demo / Repo link (the admin's checkboxes decide). */
+export function hasLinks(
+  project: Pick<Project, "showWebsite" | "websiteUrl" | "showDemo" | "showRepo" | "repoUrl">
+): boolean {
+  return (
+    (project.showWebsite && !!project.websiteUrl) ||
+    project.showDemo ||
+    (project.showRepo && !!project.repoUrl)
+  );
+}
+
 /** A project's own page, in the given language: /projects/<slug> or /ar/projects/<slug>. */
 export function projectPath(locale: string, slug: string): string {
   return localePath(locale, `/projects/${encodeURIComponent(slug)}`);

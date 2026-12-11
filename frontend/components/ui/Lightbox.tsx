@@ -121,7 +121,7 @@ export default function Lightbox({
             <>
               {stepButton(-1, `${sideNav} start-3`)}
               {stepButton(1, `${sideNav} end-3`)}
-              <p className="absolute bottom-4 left-1/2 hidden -translate-x-1/2 font-mono text-xs text-gray-400 md:block">
+              <p className="absolute bottom-4 left-1/2 hidden -translate-x-1/2 type-meta md:block">
                 {index + 1} / {images.length}
               </p>
               {/* Phones: controls in their own row under the picture. */}
@@ -130,7 +130,7 @@ export default function Lightbox({
                 onClick={(e) => e.stopPropagation()}
               >
                 {stepButton(-1, barNav)}
-                <p className="font-mono text-xs text-gray-400">
+                <p className="type-meta">
                   {index + 1} / {images.length}
                 </p>
                 {stepButton(1, barNav)}
